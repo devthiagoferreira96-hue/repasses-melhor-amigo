@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a9fb0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Melhor Amigo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Clínica Veterinária Melhor Amigo</title>
+<meta name="description" content="Gestão de repasses dos prestadores da Clínica Veterinária Melhor Amigo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--tq:#0a9fb0;--tqd:light-dark(#077a87,#5fd3e0);--side:light-dark(#0a9fb0,#0b3036);--lb:light-dark(#e3f6f8,#113439);--lb2:light-dark(#f2fafb,#0f262b);--bg:light-dark(#ffffff,#0a171a);--sf:light-dark(#ffffff,#0f2226);--ink:light-dark(#0f2f37,#e3f1f3);--mut:light-dark(#5f767e,#93adb4);--line:light-dark(#dce9ec,#1e3a40);--ok:light-dark(#1a8a4b,#53c98a);--okb:light-dark(#e2f4e9,#11301f);--wr:light-dark(#9a6b00,#f2c650);--wrb:light-dark(#fff3cf,#372c0c);--bd:light-dark(#c43535,#ff8080);--bdb:light-dark(#fde4e4,#3a1616);--sh:0 1px 2px rgb(10 60 70/.06),0 4px 16px rgb(10 60 70/.06)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+#side{position:sticky;top:0;height:100vh;background:var(--side);color:#fff;display:flex;flex-direction:column;padding:18px 14px;gap:18px;overflow-y:auto;z-index:30}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 6px}
+.brand svg{flex:none}.brand b{display:block;font-size:15px;line-height:1.15}.brand small{opacity:.8;font-size:12px}
+#nav{display:grid;gap:2px}
+#nav a{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;padding:11px 12px;border-radius:10px;font-weight:600;font-size:15px;opacity:.88}
+#nav a:hover{background:rgb(255 255 255/.1);opacity:1}
+#nav a.on{background:#fff;color:#077a87;opacity:1}
+#nav svg{flex:none;width:20px;height:20px}
+.sidefoot{margin-top:auto;font-size:12px;opacity:.85;padding:0 6px}
+.instbtn{display:block;width:100%;min-height:42px;margin-bottom:8px;border-radius:10px;border:0;background:#fff;color:#077a87;font-weight:800;font-size:13px;cursor:pointer;padding:6px 10px;text-align:left}.instbtn.ghost{background:rgb(255 255 255/.14);color:#fff}
+.main{display:flex;flex-direction:column;min-height:100vh}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:12px 28px;min-height:64px}
+.top h1{font-size:22px;font-weight:800}
+.top .who{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mut)}
+.role{background:var(--lb);color:var(--tqd);border-radius:99px;padding:3px 10px;font-weight:700;font-size:12px}
+#menu{display:none;border:0;background:var(--lb);color:var(--tqd);width:44px;height:44px;border-radius:10px;cursor:pointer}
+main{padding:24px 28px 60px;max-width:1360px;width:100%}
+.page[hidden]{display:none}
+@media(max-width:960px){.app{grid-template-columns:1fr}#side{position:fixed;inset:0 auto 0 0;width:272px;transform:translateX(-100%);transition:transform .2s}body.nav-open #side{transform:none;box-shadow:0 0 0 100vmax rgb(0 0 0/.35)}#menu{display:inline-grid;place-items:center}.top{padding:10px 16px}main{padding:18px 16px 60px}.top .who span.nm{display:none}}
+</style>
+<style>
+#login{position:fixed;inset:0;z-index:80;background:var(--tq);display:grid;place-items:center;padding:20px;overflow-y:auto}
+#login[hidden]{display:none}
+.lbox{background:var(--sf);border-radius:20px;width:min(420px,100%);padding:28px;box-shadow:0 20px 60px rgb(0 0 0/.25)}
+.lbox h1{font-size:24px;font-weight:800;margin:14px 0 4px}.lbox p{color:var(--mut);margin:0 0 18px}
+.lbox form{display:grid;gap:14px}.lbox label{display:grid;gap:5px;font-weight:700;font-size:14px}
+.lbox .btn{width:100%}
+.topbtn{border:1px solid var(--line);background:var(--sf);border-radius:10px;min-height:38px;padding:0 12px;font-weight:700;font-size:13px;cursor:pointer;color:var(--tqd)}
+body{padding-bottom:env(safe-area-inset-bottom)}
+.top{padding-top:max(12px,env(safe-area-inset-top))}
+</style>
+<div id="login" hidden><div class="lbox">
+  <svg width="56" height="56" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#0a9fb0"/><g fill="#fff"><ellipse cx="20" cy="25" rx="7.5" ry="6.2"/><ellipse cx="11.5" cy="17" rx="3" ry="3.8"/><ellipse cx="28.5" cy="17" rx="3" ry="3.8"/><ellipse cx="16" cy="11.5" rx="2.8" ry="3.6"/><ellipse cx="24" cy="11.5" rx="2.8" ry="3.6"/></g></svg>
+  <div id="lg-entrar">
+    <h1>Clínica Veterinária Melhor Amigo</h1><p>Entre com o e-mail e a senha que o administrador cadastrou para você.</p>
+    <form id="fl-form" novalidate>
+      <label>E-mail<input type="email" id="fl-email" autocomplete="username" inputmode="email"></label>
+      <label>Senha<input type="password" id="fl-senha" autocomplete="current-password"></label>
+      <p class="err" id="fl-err" role="alert" style="margin:0"></p>
+      <button class="btn primary big" type="submit" id="fl-ok">Entrar</button>
+      <small class="muted">Esqueceu a senha? Peça ao administrador para criar uma nova em Configurações.</small>
+    </form>
+  </div>
+  <div id="lg-config" hidden>
+    <h1>Primeiro acesso</h1><p>Crie a conta do administrador. Ele terá acesso completo e cadastra os outros usuários.</p>
+    <form id="fc-form" novalidate>
+      <label>Seu nome<input id="fc-nome" autocomplete="name"></label>
+      <label>E-mail<input type="email" id="fc-email" autocomplete="username" inputmode="email"></label>
+      <label>Senha (mínimo 8 caracteres)<input type="password" id="fc-senha" autocomplete="new-password"></label>
+      <label>Repita a senha<input type="password" id="fc-senha2" autocomplete="new-password"></label>
+      <p class="err" id="fc-err" role="alert" style="margin:0"></p>
+      <button class="btn primary big" type="submit" id="fc-ok">Criar administrador e entrar</button>
+    </form>
+  </div>
+</div></div>
+<div class="app">
+<aside id="side">
+  <div class="brand">
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#fff"/><g fill="#0a9fb0"><ellipse cx="20" cy="25" rx="7.5" ry="6.2"/><ellipse cx="11.5" cy="17" rx="3" ry="3.8"/><ellipse cx="28.5" cy="17" rx="3" ry="3.8"/><ellipse cx="16" cy="11.5" rx="2.8" ry="3.6"/><ellipse cx="24" cy="11.5" rx="2.8" ry="3.6"/></g></svg>
+    <div><b>Clínica Veterinária Melhor Amigo</b><small>Gestão de repasses</small></div>
+  </div>
+  <nav id="nav">
+    <a href="#dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</a>
+    <a href="#plantonistas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>Plantonistas</a>
+    <a href="#th-vet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3M7 11h2l1.5-3 3 6L15 11h2"/></svg>TH VET</a>
+    <a href="#acertos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="1.6" fill="currentColor"/></svg>Acertos Quinzenais</a>
+    <a href="#historico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Histórico de Pagamentos</a>
+    <a href="#relatorios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 17v-3M12 17v-6M15 17v-4"/></svg>Relatórios</a>
+    <a href="#prestadores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M17 14c2.6 0 4.5 1.8 4.5 4.5"/></svg>Prestadores</a>
+    <a href="#configuracoes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Configurações</a>
+  </nav>
+  <div class="sidefoot"><button class="instbtn" id="inst" hidden>Instalar o aplicativo</button><button class="instbtn ghost" id="inst-ajuda">Como instalar no celular e no computador</button><div id="sync" style="margin-top:10px">Conectando ao banco de dados…</div></div>
+</aside>
+
+<div class="main">
+<header class="top">
+  <button id="menu" aria-label="Abrir menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <h1 id="ptitle">Dashboard</h1>
+  <div class="who"><span class="nm" id="me"></span><span class="role" id="role">—</span><button class="topbtn" id="minha-senha">Trocar senha</button><button class="topbtn" id="sair">Sair</button></div>
+</header>
+
+<style>
+.loading{padding:60px 20px;text-align:center;color:var(--mut)}
+.card{background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--sh)}
+.card h3{font-size:16px;font-weight:800;margin-bottom:12px}
+.card.flush{padding:0;overflow:hidden}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:900px){.g2,.g3{grid-template-columns:minmax(0,1fr)}}
+.sec{margin-top:22px}.sec>h2{font-size:18px;font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.muted{color:var(--mut)}.small{font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--sf);font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--tq)}
+.btn.primary{background:var(--tq);border-color:var(--tq);color:#fff}.btn.primary:hover{background:#088d9c}
+.btn.big{padding:0 22px;font-size:15px;letter-spacing:.01em;box-shadow:0 4px 14px rgb(10 159 176/.35)}
+.btn.danger{background:var(--bd);border-color:var(--bd);color:#fff}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid #5fd3e0;outline-offset:2px}
+.pagehead{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.tabs{display:flex;gap:4px;background:var(--lb2);border:1px solid var(--line);padding:4px;border-radius:12px}
+.tabs button{border:0;background:none;padding:8px 14px;border-radius:9px;font-weight:700;cursor:pointer;color:var(--mut);min-height:38px}
+.tabs button.on{background:var(--sf);color:var(--tqd);box-shadow:var(--sh)}
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:14px;background:var(--lb2);border:1px solid var(--line);border-radius:14px;padding:14px}
+.filters label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--mut);flex:1 1 150px}
+.filters label.grow{flex:2 1 220px}
+input,select,textarea{border:1px solid var(--line);background:var(--sf);border-radius:10px;padding:0 12px;min-height:44px;font-size:16px;width:100%}
+textarea{padding:10px 12px;resize:vertical}
+input[readonly]{background:var(--lb2);color:var(--mut)}
+input:focus,select:focus,textarea:focus{border-color:var(--tq);outline:2px solid rgb(10 159 176/.25)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;font-weight:800;color:var(--mut);background:var(--lb2);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr:hover td{background:var(--lb2)}
+td small{display:block;color:var(--mut);font-size:12px}
+.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tfoot td{font-weight:800;background:var(--lb);border-bottom:0}
+td.act{white-space:nowrap;text-align:right}
+.ib{border:1px solid var(--line);background:var(--sf);border-radius:8px;min-width:36px;height:36px;padding:0 9px;cursor:pointer;font-weight:700;font-size:13px;color:var(--tqd)}
+.ib:hover{border-color:var(--tq)}.ib.del{color:var(--bd)}
+.empty{text-align:center;color:var(--mut);padding:36px 12px!important}
+.bd{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:800;white-space:nowrap}
+.bd.pago{background:var(--okb);color:var(--ok)}.bd.parcial,.bd.aguardando,.bd.fechado{background:var(--wrb);color:var(--wr)}.bd.atraso{background:var(--bdb);color:var(--bd)}.bd.neutro{background:var(--lb);color:var(--tqd)}.bd.est{background:var(--lb2);color:var(--mut);text-decoration:line-through}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.kpis{}@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi b{font-size:18px}.kpi{padding:12px}}
+.kpi{background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--sh)}
+.kpi span{display:block;font-size:13px;color:var(--mut);font-weight:700}
+.kpi b{display:block;font-size:22px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi small{color:var(--mut);font-size:12px}
+.kpi.ok b{color:var(--ok)}.kpi.wr b{color:var(--wr)}.kpi.bd b{color:var(--bd)}.kpi.tq b{color:var(--tqd)}
+.sumrow{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.sumrow div{background:var(--lb);border-radius:10px;padding:8px 14px}
+.sumrow span{display:block;font-size:12px;color:var(--mut);font-weight:700}.sumrow b{font-variant-numeric:tabular-nums}
+@media(max-width:640px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding:10px 12px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mut);font-size:12px;font-weight:700}.stack td:empty{display:none}.stack td.act{text-align:start}.stack tfoot tr{background:var(--lb)}.stack td.empty{padding-inline-start:0!important}.stack td.empty::before{display:none}}
+.banner{background:var(--wrb);color:var(--wr);border-radius:12px;padding:12px 16px;margin-bottom:16px;font-weight:600}
+.banner.info{background:var(--lb);color:var(--tqd)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;background:#0f2f37;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:90;transition:.2s;max-width:calc(100vw - 32px);pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}.toast.bad{background:#b52f2f}
+</style>
+<main id="main">
+  <div class="loading" id="loading">Carregando o sistema…</div>
+  <section class="page" id="pg-dashboard" hidden></section>
+  <section class="page" id="pg-plantonistas" hidden></section>
+  <section class="page" id="pg-th-vet" hidden></section>
+  <section class="page" id="pg-acertos" hidden></section>
+  <section class="page" id="pg-historico" hidden></section>
+  <section class="page" id="pg-relatorios" hidden></section>
+  <section class="page" id="pg-prestadores" hidden></section>
+  <section class="page" id="pg-configuracoes" hidden></section>
+</main>
+</div>
+</div>
+
+<style>
+.hero{background:var(--tq);color:#fff;border-radius:18px;padding:22px 24px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;margin-bottom:16px;box-shadow:0 10px 30px rgb(10 159 176/.25)}
+.hero .lbl{font-size:13px;font-weight:700;opacity:.9}
+.hero .date{font-size:44px;font-weight:800;line-height:1.05;margin:4px 0}
+.hero .cd{display:inline-block;background:#fff;color:#077a87;border-radius:99px;padding:4px 12px;font-weight:800;font-size:14px}
+.hero .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hero .facts div{background:rgb(255 255 255/.14);border-radius:12px;padding:10px 12px}
+.hero .facts span{display:block;font-size:12px;opacity:.9;font-weight:700}.hero .facts b{font-size:20px;font-variant-numeric:tabular-nums}
+.hero .btn{background:#fff;color:#077a87;border-color:#fff;margin-top:12px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.hero .date{font-size:34px}}
+.chart{position:relative;height:260px}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.plist li{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:var(--lb2);font-size:14px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;font-size:13px}
+.cal .h{font-weight:800;color:var(--mut);text-align:center;font-size:11px;padding:4px 0}
+.cal .d{aspect-ratio:1.25;border-radius:8px;display:grid;place-items:center;background:var(--lb2);color:var(--mut);border:2px solid transparent;font-weight:600}
+.cal .d.o{opacity:.35}.cal .d.t{border-color:var(--tq);color:var(--ink)}
+.cal .d.pay{background:var(--tq);color:#fff;font-weight:800;cursor:pointer}
+.cal .d.pay.pago{background:var(--ok)}.cal .d.pay.atraso{background:var(--bd)}.cal .d.pay.parcial{background:#d49a00}
+.cal .d.sel{outline:3px solid var(--ink);outline-offset:1px}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.pcard{background:var(--sf);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);display:flex;flex-direction:column}
+.pcard header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.pcard header small{display:block;color:var(--mut);font-size:12px;font-weight:700}
+.pcard header b{font-size:17px}
+.pcard .body{padding:12px 16px;display:grid;gap:10px;flex:1}
+.counts{display:flex;flex-wrap:wrap;gap:6px}
+.counts span{background:var(--lb);color:var(--tqd);border-radius:8px;padding:3px 9px;font-size:12px;font-weight:700}
+.pcard table td,.pcard table th{padding:6px 0;background:none}
+.money{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.money div{background:var(--lb2);border-radius:10px;padding:8px 4px}
+.money span{display:block;font-size:11px;color:var(--mut);font-weight:700}.money b{font-size:15px;font-variant-numeric:tabular-nums}
+.pcard footer{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.cfgrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;align-items:end}
+.cfgrow label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--lb);color:var(--tqd);border-radius:99px;padding:6px 6px 6px 12px;font-weight:700;font-size:14px}
+.chip button{border:0;background:var(--sf);color:var(--bd);border-radius:99px;width:26px;height:26px;cursor:pointer;font-weight:800}
+.repgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:16px}
+.repbtn{text-align:left;border:1px solid var(--line);background:var(--sf);border-radius:12px;padding:12px 14px;cursor:pointer;font-weight:700;display:flex;gap:10px;align-items:flex-start}
+.repbtn i{font-style:normal;background:var(--lb);color:var(--tqd);border-radius:8px;min-width:28px;height:28px;display:grid;place-items:center;font-size:13px}
+.repbtn small{display:block;color:var(--mut);font-weight:500;font-size:12px}
+.repbtn.on{border-color:var(--tq);background:var(--lb)}
+.actop{grid-template-columns:minmax(0,340px) minmax(0,1fr);align-items:start}@media(max-width:900px){.actop{grid-template-columns:minmax(0,1fr)}}
+.log li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+@media(max-width:640px){.actop{grid-template-columns:minmax(0,340px) minmax(0,1fr);align-items:start}@media(max-width:900px){.actop{grid-template-columns:minmax(0,1fr)}}
+.log li{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<!-- Janelas -->
+<style>
+.modal{position:fixed;inset:0;background:rgb(4 28 33/.5);display:grid;place-items:center;padding:16px;z-index:60;overflow-y:auto}
+.modal[hidden]{display:none}
+.box{background:var(--sf);border-radius:18px;width:min(720px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;box-shadow:0 20px 60px rgb(0 0 0/.3)}
+.box.wide{width:min(980px,100%)}.box.narrow{width:min(480px,100%)}
+.mh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.mh h2{font-size:19px;font-weight:800}
+.x{border:0;background:var(--lb2);width:40px;height:40px;border-radius:10px;font-size:22px;cursor:pointer;color:var(--mut)}
+.mb{padding:18px 20px;overflow-y:auto}
+.mf{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;padding:14px 20px;border-top:1px solid var(--line)}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fg>label,.fl{display:grid;gap:5px;font-size:14px;font-weight:700;align-content:start}
+.fg .full{grid-column:1/-1}
+.fg small{font-weight:500;color:var(--mut);font-size:12px}
+.fg [hidden]{display:none!important}
+@media(max-width:600px){.fg{grid-template-columns:minmax(0,1fr)}}
+.ask{background:var(--lb);border-radius:12px;padding:14px;display:grid;gap:10px}
+.ask p{margin:0}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg label{display:flex;align-items:center;gap:8px;background:var(--sf);border:2px solid var(--line);border-radius:10px;padding:0 16px;min-height:44px;font-weight:700;cursor:pointer}
+.seg label:has(input:checked){border-color:var(--tq);color:var(--tqd)}
+.seg input{width:auto;min-height:0}
+.chk{display:flex!important;align-items:center;gap:10px;font-weight:600!important}
+.chk input{width:22px;height:22px;min-height:0}
+.calc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.calc div{background:var(--lb2);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.calc span{display:block;font-size:12px;color:var(--mut);font-weight:700}.calc b{font-size:22px;font-variant-numeric:tabular-nums}
+.calc div:first-child b{color:var(--tqd)}
+.err{color:var(--bd);font-weight:700;min-height:1.2em;margin:12px 0 0}
+.warnmsg{color:var(--wr);font-weight:700;margin:0}.warnmsg:empty{display:none}
+dl.det{display:grid;grid-template-columns:180px minmax(0,1fr);gap:8px 14px;margin:0;font-size:15px}
+dl.det dt{color:var(--mut);font-weight:700;font-size:13px}dl.det dd{margin:0}
+@media(max-width:600px){dl.det{grid-template-columns:minmax(0,1fr)}dl.det dd{margin-bottom:6px}}
+body.modal-open{overflow:hidden}
+</style>
+
+<div class="modal" id="mServ" hidden><form class="box" id="sv-form" novalidate>
+  <header class="mh"><h2 id="sv-title">Novo serviço</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></header>
+  <div class="mb">
+    <input type="hidden" id="sv-id">
+    <div class="fg">
+      <label>Data do atendimento<input type="date" id="sv-data"></label>
+      <label>Plantonista responsável<select id="sv-prest"></select></label>
+      <label class="full">Categoria do serviço<select id="sv-cat"></select></label>
+      <label class="full"><span id="sv-pac-lbl">Nome do paciente</span><input id="sv-pac" autocomplete="off"></label>
+      <label class="full" id="sv-desc-row">Descrição do procedimento<input id="sv-desc" autocomplete="off"></label>
+      <label id="sv-valor-row"><span id="sv-valor-lbl">Valor total cobrado (R$)</span><input id="sv-valor" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
+
+      <div class="full ask" id="sv-anest" hidden>
+        <p><b>Todos os insumos utilizados são da plantonista?</b></p>
+        <div class="seg"><label><input type="radio" name="sv-ins" id="sv-ins-s" value="sim"> Sim</label><label><input type="radio" name="sv-ins" id="sv-ins-n" value="nao"> Não</label></div>
+        <div class="fg" id="sv-neg" hidden>
+          <label>Combinado por<select id="sv-negtipo"><option value="pct">Porcentagem negociada</option><option value="valor">Valor negociado (R$)</option></select></label>
+          <label id="sv-negpct-row">Porcentagem negociada (%)<input id="sv-negpct" inputmode="decimal" placeholder="0"></label>
+          <label id="sv-negval-row" hidden>Valor negociado (R$)<input id="sv-negval" inputmode="decimal" placeholder="0,00"></label>
+        </div>
+      </div>
+
+      <div class="full ask" id="sv-int" hidden>
+        <p id="sv-int-cod" class="small muted"></p>
+        <div class="fg">
+          <label>Quantidade de animais<input id="sv-animais" inputmode="numeric" value="1"></label>
+          <label>Diárias (só para registro)<input id="sv-diarias" inputmode="numeric" placeholder="Não altera o repasse"></label>
+          <label>Valor fixo (R$)<input id="sv-fixo" readonly></label>
+          <label>Adicional por animal (R$)<input id="sv-porani" readonly></label>
+        </div>
+        <p class="small muted" style="margin:0">Repasse = valor fixo + (animais × adicional). O adicional entra uma única vez por internação, não por diária.</p>
+      </div>
+
+      <label id="sv-pct-row">Porcentagem de repasse (%)<input id="sv-pct" inputmode="decimal" readonly><small id="sv-pct-hint"></small></label>
+      <label id="sv-repaj-row" hidden>Valor do repasse ajustado (R$)<input id="sv-repaj" inputmode="decimal" placeholder="0,00"></label>
+      <label class="full chk" id="sv-aj-row"><input type="checkbox" id="sv-aj"> Ajustar manualmente (situação excepcional)</label>
+      <label class="full" id="sv-just-row" hidden><span id="sv-just-lbl">Justificativa</span><textarea id="sv-just" rows="2"></textarea></label>
+
+      <div class="calc full"><div><span>Valor do repasse</span><b id="sv-rep">—</b></div><div><span>Valor que fica para a clínica</span><b id="sv-cli">—</b></div></div>
+      <p class="warnmsg full" id="sv-warn"></p>
+      <label class="full">Observações<textarea id="sv-obs" rows="2"></textarea></label>
+    </div>
+    <p class="err" id="sv-err" role="alert"></p>
+  </div>
+  <footer class="mf"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn ghost" id="sv-mais">Salvar e lançar outro</button><button type="submit" class="btn primary" id="sv-ok">Salvar serviço</button></footer>
+</form></div>
+
+<div class="modal" id="mTh" hidden><form class="box" id="th-form" novalidate>
+  <header class="mh"><h2 id="th-title">Adicionar procedimento — TH VET</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></header>
+  <div class="mb">
+    <input type="hidden" id="th-id">
+    <div class="fg">
+      <label>Data do procedimento<input type="date" id="th-data"></label>
+      <label id="th-prest-row">Prestador<select id="th-prest"></select></label>
+      <label>Nome do paciente<input id="th-pac" autocomplete="off"></label>
+      <label>Tipo de serviço<select id="th-cat"></select></label>
+      <label class="full">Nome do procedimento<input id="th-proc" autocomplete="off" placeholder="Ex.: Raio-X de tórax, osteossíntese de fêmur"></label>
+      <label>Valor total cobrado do cliente (R$)<input id="th-valor" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
+      <label>Valor do repasse para TH VET (R$)<input id="th-rep" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
+      <div class="full ask" id="th-exc" hidden>
+        <p><b>O repasse ficou maior que o valor cobrado.</b> Só é permitido em situação excepcional autorizada.</p>
+        <label class="chk"><input type="checkbox" id="th-aut"> Situação excepcional autorizada</label>
+        <label class="fl">Justificativa<textarea id="th-just" rows="2"></textarea></label>
+      </div>
+      <div class="calc full"><div><span>Repasse TH VET</span><b id="th-r">—</b></div><div><span>Valor que fica para a clínica</span><b id="th-cli">—</b></div></div>
+      <label class="full">Observações<textarea id="th-obs" rows="2"></textarea></label>
+    </div>
+    <p class="err" id="th-err" role="alert"></p>
+  </div>
+  <footer class="mf"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn ghost" id="th-mais">Salvar e adicionar outro</button><button type="submit" class="btn primary">Salvar procedimento</button></footer>
+</form></div>
+
+<div class="modal" id="mPrest" hidden><form class="box" id="pr-form" novalidate>
+  <header class="mh"><h2 id="pr-title">Cadastrar prestador</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></header>
+  <div class="mb">
+    <input type="hidden" id="pr-id">
+    <div class="fg">
+      <label class="full">Nome completo<input id="pr-nome" autocomplete="off"></label>
+      <label>Tipo<select id="pr-tipo"><option value="plantonista">Plantonista</option><option value="thvet">TH VET (empresa)</option><option value="outro">Outro prestador</option></select></label>
+      <label>Status<select id="pr-ativo"><option value="1">Ativo</option><option value="0">Inativo</option></select></label>
+      <label>CPF ou CNPJ (opcional)<input id="pr-doc" inputmode="numeric" autocomplete="off"></label>
+      <label>Telefone (opcional)<input id="pr-tel" inputmode="tel" autocomplete="off"></label>
+      <label class="full">E-mail (opcional)<input id="pr-email" type="email" autocomplete="off"></label>
+      <label class="full">Observações<textarea id="pr-obs" rows="2"></textarea></label>
+    </div>
+    <p class="small muted">Dados pessoais ficam visíveis só para quem tem acesso ao sistema. Preencha apenas o necessário (LGPD).</p>
+    <p class="err" id="pr-err" role="alert"></p>
+  </div>
+  <footer class="mf"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn primary">Salvar</button></footer>
+</form></div>
+
+<div class="modal" id="mPag" hidden><form class="box" id="pg-form" novalidate>
+  <header class="mh"><h2>Registrar pagamento</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></header>
+  <div class="mb">
+    <input type="hidden" id="pg-pid"><input type="hidden" id="pg-key">
+    <div class="money" style="margin-bottom:14px"><div><span>Valor devido</span><b id="pg-dev"></b></div><div><span>Já pago</span><b id="pg-ja"></b></div><div><span>Saldo pendente</span><b id="pg-saldo"></b></div></div>
+    <div class="fg">
+      <label class="full">Nome do prestador<input id="pg-nome" readonly></label>
+      <label class="full">Período de referência<input id="pg-per" readonly></label>
+      <label>Valor pago (R$)<input id="pg-valor" inputmode="decimal" autocomplete="off"><small>Para pagamento parcial, digite só a parte paga agora.</small></label>
+      <label>Data do pagamento<input type="date" id="pg-data"></label>
+      <label>Forma de pagamento<select id="pg-forma"></select></label>
+      <label>Comprovante (opcional)<input type="file" id="pg-file" accept="image/*,application/pdf"><small id="pg-file-hint">Foto ou PDF do comprovante.</small></label>
+      <label class="full">Observações<textarea id="pg-obs" rows="2"></textarea></label>
+      <div class="full ask" id="pg-exc" hidden>
+        <p><b>O valor é maior que o saldo pendente.</b> Explique o motivo para continuar.</p>
+        <label class="fl">Justificativa<textarea id="pg-just" rows="2"></textarea></label>
+      </div>
+    </div>
+    <p class="err" id="pg-err" role="alert"></p>
+  </div>
+  <footer class="mf"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn primary" id="pg-ok">Registrar pagamento</button></footer>
+</form></div>
+
+<div class="modal" id="mCat" hidden><form class="box narrow" id="ct-form" novalidate>
+  <header class="mh"><h2 id="ct-title">Categoria</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></header>
+  <div class="mb">
+    <input type="hidden" id="ct-id">
+    <div class="fg">
+      <label class="full">Nome<input id="ct-nome" autocomplete="off"></label>
+      <label>Módulo<select id="ct-grupo"><option value="plantonista">Plantonistas</option><option value="thvet">TH VET</option></select></label>
+      <label>Regra de cálculo<select id="ct-regra"><option value="percentual">Porcentagem</option><option value="anestesia">Anestesia (pergunta insumos)</option><option value="internacao">Internação (fixo + por animal)</option><option value="manual">Repasse informado à mão</option></select></label>
+      <label id="ct-pct-row">Porcentagem de repasse (%)<input id="ct-pct" inputmode="decimal"></label>
+      <label id="ct-fixo-row" hidden>Valor fixo (R$)<input id="ct-fixo" inputmode="decimal"></label>
+      <label id="ct-ani-row" hidden>Adicional por animal (R$)<input id="ct-ani" inputmode="decimal"></label>
+      <label>Agrupar no demonstrativo como<select id="ct-resumo"><option value="anestesia">Anestesias</option><option value="consulta">Consultas</option><option value="procedimento">Procedimentos</option><option value="vacinacao">Vacinações</option><option value="internacao">Internações</option><option value="encaminhado">Encaminhados</option><option value="radiologia">Radiologia</option><option value="ultrassom">Ultrassonografia</option><option value="ortopedia">Ortopedia</option><option value="outro">Outros</option></select></label>
+      <label>Status<select id="ct-ativo"><option value="1">Ativa</option><option value="0">Inativa</option></select></label>
+    </div>
+    <p class="small muted">Mudar uma regra vale só para os próximos lançamentos. Os serviços já lançados guardam a regra do dia em que foram feitos.</p>
+    <p class="err" id="ct-err" role="alert"></p>
+  </div>
+  <footer class="mf"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn primary">Salvar</button></footer>
+</form></div>
+
+<div class="modal" id="mUser" hidden><form class="box narrow" id="us-form" novalidate>
+  <header class="mh"><h2>Novo usuário</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></header>
+  <div class="mb"><div class="fg">
+    <label class="full">Nome<input id="us-nome" autocomplete="off"></label>
+    <label class="full">E-mail (será o login)<input type="email" id="us-email" autocomplete="off"></label>
+    <label class="full">Senha provisória (mínimo 8 caracteres)<input type="password" id="us-senha" autocomplete="new-password"><small>Passe para a pessoa e peça para trocar no primeiro acesso, em "Trocar senha".</small></label>
+    <label class="full">Tipo de acesso<select id="us-papel"><option value="operador">Operador: lança serviços e pagamentos</option><option value="leitor">Somente leitura: só consulta</option><option value="admin">Administrador: acesso completo</option></select></label>
+  </div><p class="err" id="us-err" role="alert"></p></div>
+  <footer class="mf"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn primary" id="us-ok">Criar usuário</button></footer>
+</form></div>
+
+<div class="modal" id="mSenha" hidden><form class="box narrow" id="sn-form" novalidate>
+  <header class="mh"><h2 id="sn-t">Trocar senha</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></header>
+  <div class="mb"><input type="hidden" id="sn-uid"><div class="fg">
+    <label class="full">Nova senha (mínimo 8 caracteres)<input type="password" id="sn-senha" autocomplete="new-password"></label>
+    <label class="full">Repita a nova senha<input type="password" id="sn-senha2" autocomplete="new-password"></label>
+  </div><p class="err" id="sn-err" role="alert"></p></div>
+  <footer class="mf"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn primary" id="sn-ok">Salvar senha</button></footer>
+</form></div>
+
+<div class="modal" id="mConf" hidden><form class="box narrow" id="cf-form" novalidate>
+  <header class="mh"><h2 id="cf-t">Confirmar</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></header>
+  <div class="mb"><p id="cf-x" style="margin-top:0"></p><label class="fl" id="cf-mot-row" hidden><span id="cf-mot-l">Motivo</span><textarea id="cf-mot" rows="2"></textarea></label><p class="err" id="cf-err"></p></div>
+  <footer class="mf"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn primary" id="cf-ok">Confirmar</button></footer>
+</form></div>
+
+<div class="modal" id="mDet" hidden><div class="box wide">
+  <header class="mh"><h2 id="dt-t">Detalhes</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></header>
+  <div class="mb" id="dt-b"></div>
+  <footer class="mf" id="dt-f"><button type="button" class="btn ghost" data-close>Fechar</button></footer>
+</div></div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+<script src="db.js"></script>
+<script src="core.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script src="app.js"></script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+</body>
+</html>

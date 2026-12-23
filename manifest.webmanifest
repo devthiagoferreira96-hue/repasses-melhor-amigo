@@ -1,0 +1,16 @@
+{
+  "name": "Clínica Veterinária Melhor Amigo · Repasses",
+  "short_name": "Melhor Amigo",
+  "description": "Gestão de repasses dos prestadores da Clínica Veterinária Melhor Amigo.",
+  "lang": "pt-BR",
+  "start_url": "./#dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0a9fb0",
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
