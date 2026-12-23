@@ -90,10 +90,15 @@ function pagoPorServico(l) { // para gráficos por prestador
 }
 
 /* ===================== banco ===================== */
+let salvando = 0;
+document.addEventListener('submit', e => { if (salvando > 0) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 async function w(fn, ok) {
   if (!navigator.onLine) { toast('Sem internet: nada foi salvo. Tente de novo quando a conexão voltar.', true); return false; }
+  salvando++; $$('form button[type=submit]').forEach(b => b.dataset.trava = b.disabled ? '' : '1');
+  $$('form button[type=submit]').forEach(b => b.disabled = true);
   try { await fn(); if (ok) toast(ok); return true; }
   catch (e) { console.error(e); toast('Não foi possível salvar: ' + (e?.message || 'sem permissão ou sem conexão'), true); return false; }
+  finally { salvando--; if (!salvando) $$('form button[type=submit]').forEach(b => { if (b.dataset.trava) b.disabled = false; delete b.dataset.trava; }); }
 }
 const put = (c, id, o) => db.doc(`${c}/${id}`).set(o);
 const upd = (c, id, o) => db.doc(`${c}/${id}`).update(o);
@@ -1164,6 +1169,9 @@ $('#ct-form').addEventListener('submit', async e => {
   if (r === 'percentual' && (pct == null || pct < 0 || pct > 100)) return err('Porcentagem de 0 a 100.');
   if (r === 'internacao' && (fixo == null || ani == null || fixo < 0 || ani < 0)) return err('Informe o valor fixo e o adicional por animal.');
   const grupo = val('ct-grupo');
+  const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+  const igual = Object.values(D.C).find(c => c.id !== id && c.grupo === grupo && norm(c.nome) === norm(nome));
+  if (igual) return err(`Já existe a categoria "${igual.nome}" neste módulo${igual.ativo === false ? ' (inativa: edite e ative em vez de criar outra)' : ''}.`);
   if (grupo === 'thvet' && r !== 'manual' && !old) { const q = await confirmar('Regra da TH VET', 'O prompt pede repasse informado à mão para a TH VET. Usar outra regra mesmo assim?', { ok: 'Usar mesmo assim' }); if (!q.ok) return; }
   const o = { ...(old ? clean(old) : { ordem: 50 }), nome, grupo, regra: r, pct: r === 'percentual' ? pct : r === 'anestesia' ? 100 : null, fixo: r === 'internacao' ? fixo : null, porAnimal: r === 'internacao' ? ani : null, resumo: val('ct-resumo'), ativo: val('ct-ativo') === '1', updatedAt: Date.now() };
   const cid = id || nid();
