@@ -129,7 +129,7 @@ language plpgsql security invoker set search_path = '' as $$
 declare r jsonb; n int; qtd int := coalesce(array_length(remover, 1), 0);
 begin
   if tabela <> 'servicos' then raise exception 'tabela inválida'; end if;
-  if jsonb_typeof(linhas) <> 'array' or jsonb_array_length(linhas) = 0 or jsonb_array_length(linhas) > 30 then
+  if jsonb_typeof(linhas) <> 'array' or jsonb_array_length(linhas) > 30 or (jsonb_array_length(linhas) = 0 and qtd = 0) then
     raise exception 'Envie de 1 a 30 serviços por atendimento.';
   end if;
   if qtd > 0 then

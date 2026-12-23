@@ -354,6 +354,12 @@ const regraTxt = s => {
   if (s.regra === 'manual') return s.excedeAutorizado ? 'Excedente autorizado' : '';
   return s.ajusteManual ? 'Ajustado manualmente' : '';
 };
+function acoesAtend(g) {
+  const s = g[0], tr = fechado(s.periodo);
+  if (g.length === 1) return acoesServ(s);
+  return `<button class="ib" data-act="ver" data-id="${esc(s.id)}" title="Detalhes">Ver</button>` +
+    (canW && !tr ? `<button class="ib" data-act="edit" data-id="${esc(s.id)}">Editar</button>${isAdmin ? `<button class="ib del" data-act="delat" data-id="${esc(s.id)}">Excluir</button>` : ''}` : (tr ? '<small>Período fechado</small>' : ''));
+}
 function acoesServ(s) {
   const tr = fechado(s.periodo);
   return `<button class="ib" data-act="ver" data-id="${esc(s.id)}" title="Detalhes">Ver</button>` +
@@ -449,10 +455,20 @@ function rPlantonistas() {
   opts('#pl-cat', cats('plantonista').map(c => [c.id, c.nome]), 'Todas');
   if (!$('#pl-serv').hidden) {
     const l = filtrar({ grupo: 'plantonista', de: val('pl-de'), ate: val('pl-ate'), prest: val('pl-prest'), cat: val('pl-cat'), st: val('pl-st'), q: val('pl-q') });
-    const qAt = {}; for (const x of servs()) if (x.atendimentoId) qAt[x.atendimentoId] = (qAt[x.atendimentoId] || 0) + 1;
-    $('#pl-tab').innerHTML = `<thead><tr><th>Data</th><th>Paciente</th><th>Plantonista</th><th>Serviço</th><th class="n">Valor total</th><th class="n">%</th><th class="n">Repasse</th><th class="n">Clínica</th><th>Status</th><th></th></tr></thead>
-    <tbody>${l.length ? l.map(s => `<tr><td>${fd(s.data)}</td><td>${esc(s.paciente)}${s.descricao ? `<small>${esc(s.descricao)}</small>` : ''}${qAt[s.atendimentoId] > 1 ? `<small>Atendimento com ${qAt[s.atendimentoId]} serviços</small>` : ''}</td><td>${esc(pName(s.prestadorId))}</td><td>${esc(s.categoriaNome)}${regraTxt(s) ? `<small>${esc(regraTxt(s))}</small>` : ''}</td><td class="n">${R(s.valor)}</td><td class="n">${PCT(s.percentual)}</td><td class="n"><b>${R(s.repasse)}</b></td><td class="n">${R(s.clinica)}</td><td>${sitBadge(grupo_(s).sit)}</td><td class="act">${acoesServ(s)}</td></tr>`).join('') : `<tr><td colspan="10" class="empty">Nenhum serviço neste filtro.${canW ? ' Clique em <b>+ NOVO SERVIÇO</b> para lançar.' : ''}</td></tr>`}</tbody>
-    <tfoot><tr><td colspan="4">Total de serviços: ${l.length}</td><td class="n">${R(sumBy(l, s => s.valor))}</td><td></td><td class="n">${R(sumBy(l, s => s.repasse))}</td><td class="n">${R(sumBy(l, s => s.clinica))}</td><td colspan="2"></td></tr></tfoot>`;
+    // Um lançamento (atendimento) por linha, com todos os serviços dentro dele e os valores somados
+    const grupos = [], porChave = {};
+    for (const x of l) { const k = x.atendimentoId || x.id; if (!porChave[k]) grupos.push(porChave[k] = []); porChave[k].push(x); }
+    grupos.forEach(g => g.sort((a, b) => (a.itemOrdem ?? 0) - (b.itemOrdem ?? 0)));
+    const somaV = g => g.some(x => x.valor != null) ? sumBy(g, x => x.valor) : null;
+    const somaC = g => g.some(x => x.clinica != null) ? sumBy(g, x => x.clinica) : null;
+    const linha = g => {
+      const s = g[0], um = g.length === 1;
+      const lista = `<ul class="svlist">${g.map(x => `<li><span><b>${esc(x.categoriaNome)}</b>${x.descricao ? ` · ${esc(x.descricao)}` : ''}${regraTxt(x) ? `<small>${esc(regraTxt(x))}</small>` : ''}</span>${um ? '' : `<span class="svv">${R(x.valor)} × ${PCT(x.percentual)} = <b>${R(x.repasse)}</b></span>`}</li>`).join('')}</ul>`;
+      return `<tr><td>${fd(s.data)}</td><td><b>${esc(s.paciente)}</b>${s.obs ? `<small>${esc(s.obs)}</small>` : ''}${um ? '' : `<small>${g.length} serviços neste lançamento</small>`}</td><td>${esc(pName(s.prestadorId))}</td><td>${lista}</td><td class="n">${R(somaV(g))}</td><td class="n">${um ? PCT(s.percentual) : '—'}</td><td class="n"><b>${R(sumBy(g, x => x.repasse))}</b></td><td class="n">${R(somaC(g))}</td><td>${sitBadge(grupo_(s).sit)}</td><td class="act">${acoesAtend(g)}</td></tr>`;
+    };
+    $('#pl-tab').innerHTML = `<thead><tr><th>Data</th><th>Paciente</th><th>Plantonista</th><th>Serviços</th><th class="n">Valor total</th><th class="n">%</th><th class="n">Repasse</th><th class="n">Clínica</th><th>Status</th><th></th></tr></thead>
+    <tbody>${grupos.length ? grupos.map(linha).join('') : `<tr><td colspan="10" class="empty">Nenhum lançamento neste filtro.${canW ? ' Clique em <b>+ NOVO SERVIÇO</b> para lançar.' : ''}</td></tr>`}</tbody>
+    <tfoot><tr><td colspan="4">Lançamentos: ${grupos.length} · Serviços: ${l.length}</td><td class="n">${R(sumBy(l, s => s.valor))}</td><td></td><td class="n">${R(sumBy(l, s => s.repasse))}</td><td class="n">${R(sumBy(l, s => s.clinica))}</td><td colspan="2"></td></tr></tfoot>`;
   } else tabelaProf('#pl-ptab', 'plantonista');
 }
 function resumoPrest(pid) {
@@ -1174,6 +1190,15 @@ function verServ(id) {
     canW && !fechado(s.periodo) ? `<button class="btn" data-act="edit" data-id="${esc(id)}">${its.length > 1 ? 'Editar atendimento' : 'Editar'}</button>` : '');
   nomes();
 }
+async function delAtend(id) {
+  const s = D.S[id]; if (!s) return;
+  const its = itensDe(s);
+  if (its.length <= 1) return delServ(id);
+  if (fechado(s.periodo)) return toast('Período fechado. Reabra o acerto para excluir.', true);
+  const r = await confirmar('Excluir lançamento', `${fd(s.data)} · ${s.paciente} · ${its.length} serviços (${its.map(x => x.categoriaNome).join(', ')}) · repasse ${R(sumBy(its, x => x.repasse))}. O lançamento inteiro será apagado. Esta ação não pode ser desfeita.`, { ok: 'Excluir tudo', perigo: true, motivo: true });
+  if (!r.ok) return;
+  if (await w(() => Backend.db.lote('servicos', [], its.map(x => x.id)), 'Lançamento excluído')) { fechar('mDet'); log('Excluiu lançamento', `${pName(s.prestadorId)} · ${s.paciente} · ${fd(s.data)} · ${its.map(x => x.categoriaNome).join(' + ')} · repasse ${R(sumBy(its, x => x.repasse))} · motivo: ${r.motivo}`, s.atendimentoId); }
+}
 async function delServ(id) {
   const s = D.S[id]; if (!s) return;
   if (fechado(s.periodo)) return toast('Período fechado. Reabra o acerto para excluir.', true);
@@ -1208,7 +1233,7 @@ document.addEventListener('click', e => {
   if (b.hasAttribute('data-newcat')) return novaCat();
   const id = b.dataset.id, k = b.dataset.key;
   const A = {
-    ver: () => verServ(id), edit: () => { fechar('mDet'); const s = D.S[id]; s.grupo === 'thvet' ? novoTh(s) : novoServico(s); }, del: () => delServ(id),
+    ver: () => verServ(id), edit: () => { fechar('mDet'); const s = D.S[id]; s.grupo === 'thvet' ? novoTh(s) : novoServico(s); }, del: () => delServ(id), delat: () => delAtend(id),
     phist: () => histPrest(id), pedit: () => novoPrest(null, D.P[id]), ptog: () => togPrest(id),
     pdel: async () => { const p = D.P[id]; const r = await confirmar('Excluir prestador', `Excluir ${p.nome}? Ele não tem lançamentos nem pagamentos.`, { ok: 'Excluir', perigo: true }); if (r.ok && await w(() => rm('prestadores', id), 'Prestador excluído')) log('Excluiu prestador', p.nome, id); },
     pagar: () => novoPag(k, id), acserv: () => listaAcerto(k, id, 'serv'), acpags: () => listaAcerto(k, id, 'pag'), acpdf: () => pdfDemonstrativo(k, id),
