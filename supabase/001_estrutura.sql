@@ -122,3 +122,25 @@ create index pagamentos_acerto on public.pagamentos ((data->>'key'));
 -- Funções internas não ficam expostas
 revoke execute on function public.trava_periodo() from public, anon, authenticated;
 revoke execute on function public.tocar() from public, anon, authenticated;
+
+-- Atendimento com vários serviços: grava tudo junto ou nada
+create or replace function public.salvar_lote(tabela text, linhas jsonb, remover text[] default '{}') returns void
+language plpgsql security invoker set search_path = '' as $$
+declare r jsonb; n int; qtd int := coalesce(array_length(remover, 1), 0);
+begin
+  if tabela <> 'servicos' then raise exception 'tabela inválida'; end if;
+  if jsonb_typeof(linhas) <> 'array' or jsonb_array_length(linhas) = 0 or jsonb_array_length(linhas) > 30 then
+    raise exception 'Envie de 1 a 30 serviços por atendimento.';
+  end if;
+  if qtd > 0 then
+    delete from public.servicos where id = any(remover);
+    get diagnostics n = row_count;
+    if n <> qtd then raise exception 'Seu acesso não permite remover serviços deste atendimento.'; end if;
+  end if;
+  for r in select value from jsonb_array_elements(linhas) loop
+    insert into public.servicos (id, data) values (r->>'id', r->'data')
+    on conflict (id) do update set data = excluded.data;
+  end loop;
+end $$;
+revoke all on function public.salvar_lote(text, jsonb, text[]) from anon, public;
+grant execute on function public.salvar_lote(text, jsonb, text[]) to authenticated;

@@ -271,53 +271,37 @@ dl.det{display:grid;grid-template-columns:180px minmax(0,1fr);gap:8px 14px;margi
 dl.det dt{color:var(--mut);font-weight:700;font-size:13px}dl.det dd{margin:0}
 @media(max-width:600px){dl.det{grid-template-columns:minmax(0,1fr)}dl.det dd{margin-bottom:6px}}
 body.modal-open{overflow:hidden}
+.itens-t{font-size:16px;font-weight:800;margin:18px 0 10px}.itens-t small{color:var(--mut);font-weight:600;font-size:13px}
+.itens{display:grid;gap:12px}
+.item{border:1px solid var(--line);border-left:4px solid var(--tq);border-radius:12px;padding:12px 14px;background:var(--lb2)}
+.item .ih{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.item .ih b{font-size:14px;color:var(--tqd)}
+.item input,.item select,.item textarea{background:var(--sf)}
+.item input[readonly]{background:var(--lb2)}
+.mini{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mut);padding-top:4px;border-top:1px dashed var(--line)}
+.mini b{color:var(--ink);font-variant-numeric:tabular-nums}
+.addit{margin-top:10px;width:100%;border-style:dashed}
+.calc.tres{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px}
+@media(max-width:600px){.calc.tres{grid-template-columns:minmax(0,1fr)}}
 </style>
 
 <div class="modal" id="mServ" hidden><form class="box" id="sv-form" novalidate>
-  <header class="mh"><h2 id="sv-title">Novo serviço</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></header>
+  <header class="mh"><h2 id="sv-title">Novo atendimento</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></header>
   <div class="mb">
-    <input type="hidden" id="sv-id">
     <div class="fg">
       <label>Data do atendimento<input type="date" id="sv-data"></label>
       <label>Plantonista responsável<select id="sv-prest"></select></label>
-      <label class="full">Categoria do serviço<select id="sv-cat"></select></label>
-      <label class="full"><span id="sv-pac-lbl">Nome do paciente</span><input id="sv-pac" autocomplete="off"></label>
-      <label class="full" id="sv-desc-row">Descrição do procedimento<input id="sv-desc" autocomplete="off"></label>
-      <label id="sv-valor-row"><span id="sv-valor-lbl">Valor total cobrado (R$)</span><input id="sv-valor" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
-
-      <div class="full ask" id="sv-anest" hidden>
-        <p><b>Todos os insumos utilizados são da plantonista?</b></p>
-        <div class="seg"><label><input type="radio" name="sv-ins" id="sv-ins-s" value="sim"> Sim</label><label><input type="radio" name="sv-ins" id="sv-ins-n" value="nao"> Não</label></div>
-        <div class="fg" id="sv-neg" hidden>
-          <label>Combinado por<select id="sv-negtipo"><option value="pct">Porcentagem negociada</option><option value="valor">Valor negociado (R$)</option></select></label>
-          <label id="sv-negpct-row">Porcentagem negociada (%)<input id="sv-negpct" inputmode="decimal" placeholder="0"></label>
-          <label id="sv-negval-row" hidden>Valor negociado (R$)<input id="sv-negval" inputmode="decimal" placeholder="0,00"></label>
-        </div>
-      </div>
-
-      <div class="full ask" id="sv-int" hidden>
-        <p id="sv-int-cod" class="small muted"></p>
-        <div class="fg">
-          <label>Quantidade de animais<input id="sv-animais" inputmode="numeric" value="1"></label>
-          <label>Diárias (só para registro)<input id="sv-diarias" inputmode="numeric" placeholder="Não altera o repasse"></label>
-          <label>Valor fixo (R$)<input id="sv-fixo" readonly></label>
-          <label>Adicional por animal (R$)<input id="sv-porani" readonly></label>
-        </div>
-        <p class="small muted" style="margin:0">Repasse = valor fixo + (animais × adicional). O adicional entra uma única vez por internação, não por diária.</p>
-      </div>
-
-      <label id="sv-pct-row">Porcentagem de repasse (%)<input id="sv-pct" inputmode="decimal" readonly><small id="sv-pct-hint"></small></label>
-      <label id="sv-repaj-row" hidden>Valor do repasse ajustado (R$)<input id="sv-repaj" inputmode="decimal" placeholder="0,00"></label>
-      <label class="full chk" id="sv-aj-row"><input type="checkbox" id="sv-aj"> Ajustar manualmente (situação excepcional)</label>
-      <label class="full" id="sv-just-row" hidden><span id="sv-just-lbl">Justificativa</span><textarea id="sv-just" rows="2"></textarea></label>
-
-      <div class="calc full"><div><span>Valor do repasse</span><b id="sv-rep">—</b></div><div><span>Valor que fica para a clínica</span><b id="sv-cli">—</b></div></div>
-      <p class="warnmsg full" id="sv-warn"></p>
-      <label class="full">Observações<textarea id="sv-obs" rows="2"></textarea></label>
+      <label class="full">Nome do paciente (ou pacientes)<input id="sv-pac" autocomplete="off"></label>
     </div>
+    <h3 class="itens-t">Serviços realizados <small id="sv-qtd"></small></h3>
+    <div id="sv-itens" class="itens"></div>
+    <button type="button" class="btn ghost addit" id="sv-add">+ Adicionar outro serviço</button>
+    <div class="calc tres"><div><span>Total cobrado</span><b id="sv-tval">—</b></div><div><span>Repasse da plantonista</span><b id="sv-rep">—</b></div><div><span>Fica para a clínica</span><b id="sv-cli">—</b></div></div>
+    <p class="warnmsg" id="sv-warn" style="margin-top:10px"></p>
+    <div class="fg" style="margin-top:12px"><label class="full">Observações<textarea id="sv-obs" rows="2"></textarea></label></div>
     <p class="err" id="sv-err" role="alert"></p>
   </div>
-  <footer class="mf"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn ghost" id="sv-mais">Salvar e lançar outro</button><button type="submit" class="btn primary" id="sv-ok">Salvar serviço</button></footer>
+  <footer class="mf"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn ghost" id="sv-mais">Salvar e lançar outro</button><button type="submit" class="btn primary" id="sv-ok">Salvar atendimento</button></footer>
 </form></div>
 
 <div class="modal" id="mTh" hidden><form class="box" id="th-form" novalidate>

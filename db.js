@@ -87,6 +87,15 @@
     }
   };
 
+  // Grava vários registros de uma vez: ou salva tudo, ou nada.
+  db.lote = async (t, linhas, remover = []) => {
+    const { error } = await sb.rpc('salvar_lote', { tabela: t, linhas, remover });
+    if (error) throw erro(error);
+    for (const id of remover) cache[t]?.delete(id);
+    for (const l of linhas) cache[t]?.set(l.id, l.data);
+    emitir(t);
+  };
+
   async function funcao(acao, corpo = {}) {
     const { data, error } = await sb.functions.invoke('usuarios', { body: { acao, ...corpo } });
     if (error) {
