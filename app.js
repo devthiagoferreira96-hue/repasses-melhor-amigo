@@ -804,7 +804,7 @@ $('#pg-recepcao').innerHTML = `
 <div class="grid rcgrid">
   <div class="card">
     <div class="calhead"><button class="ib" id="rc-prev" aria-label="Mês anterior">‹</button><b id="rc-t" style="font-size:17px"></b><button class="ib" id="rc-next" aria-label="Próximo mês">›</button></div>
-    <p class="muted small" style="margin:0 0 10px">Toque no dia em que ela trabalhou. Toque de novo para desmarcar.</p>
+    <p class="muted small" style="margin:0 0 10px">Toque no dia em que ela trabalhou. Para desmarcar um dia, o administrador toca nele de novo.</p>
     <div class="bigcal" id="rc-cal"></div>
     <div class="legend"><span><i style="background:var(--tq)"></i>Dia trabalhado</span><span><i style="background:var(--ok)"></i>Já pago</span><span><i style="background:var(--bd)"></i>Em atraso</span><span><i style="background:var(--line)"></i>Período fechado</span></div>
   </div>
@@ -857,6 +857,7 @@ document.addEventListener('click', async e => {
   const data = b.dataset.dia, pid = recPid, s = servs().find(x => x.prestadorId === pid && x.regra === 'diaria' && x.data === data);
   if (!canW) return toast('Seu acesso é somente leitura.', true);
   if (s) {
+    if (!isAdmin) return toast('Só o administrador pode desmarcar um dia. Peça para ele, se foi marcado por engano.', true);
     if (fechado(s.periodo)) return toast('Este dia está num período fechado. O administrador precisa reabrir o acerto.', true);
     const g = grupo_(s);
     const aviso = g.pago > 0 ? ` Já existe pagamento registrado neste acerto (${R(g.pago)}); o saldo será recalculado.` : '';
