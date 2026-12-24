@@ -59,12 +59,18 @@
       // O adicional por animal entra uma única vez: as diárias não entram na conta.
       out.repasse = e.ajuste ? e.repAjuste : e.fixo + e.porAnimal * n;
       if (!Number.isInteger(out.repasse) || out.repasse < 0) { out.erro = 'Informe o valor do repasse.'; out.repasse = null; return out; }
+    } else if (e.regra === 'desconto') {
+      // Exame do prestador rodado na clínica: o valor é descontado do que a clínica vai pagar a ele.
+      if (!Number.isInteger(e.desconto) || e.desconto <= 0) { out.erro = 'Informe o valor do exame a descontar.'; return out; }
+      out.repasse = -e.desconto; out.clinica = e.desconto; out.valor = 0;
+      return out;
     } else if (e.regra === 'manual') {
       if (!temValor) { out.erro = 'Informe o valor total cobrado.'; return out; }
       if (!Number.isInteger(e.repManual) || e.repManual < 0) { out.erro = 'Informe o valor do repasse.'; return out; }
       out.repasse = e.repManual;
     } else { out.erro = 'Escolha a categoria.'; return out; }
     out.clinica = temValor ? v - out.repasse : null;
+    out.valor = temValor ? v : null;
     return out;
   };
 
@@ -119,6 +125,7 @@
 
   /* Situação de um prestador num acerto. Valores em centavos, datas ISO. */
   C.situacao = ({ devido, pago, hoje, ate, acerto, fechado }) => {
+    if (devido < 0 && pago <= 0) return 'credito';
     if (devido <= 0 && pago <= 0) return null;
     if (pago >= devido) return 'pago';
     if (pago > 0) return 'parcial';
@@ -126,7 +133,7 @@
     if (hoje <= ate) return 'aguardando';
     return fechado ? 'fechado' : 'aguardando';
   };
-  C.SITUACAO = { aguardando: 'Aguardando acerto', fechado: 'Fechado', parcial: 'Parcialmente pago', pago: 'Pago', atraso: 'Em atraso' };
+  C.SITUACAO = { aguardando: 'Aguardando acerto', fechado: 'Fechado', parcial: 'Parcialmente pago', pago: 'Pago', atraso: 'Em atraso', credito: 'Prestador deve à clínica' };
 
   if (typeof module !== 'undefined') module.exports = C; else g.Core = C;
 })(this);

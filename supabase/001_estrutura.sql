@@ -144,3 +144,12 @@ begin
 end $$;
 revoke all on function public.salvar_lote(text, jsonb, text[]) from anon, public;
 grant execute on function public.salvar_lote(text, jsonb, text[]) to authenticated;
+
+-- Exame do prestador rodado na clínica: repasse negativo (desconta do que a clínica paga)
+alter table public.servicos drop constraint servico_valido;
+alter table public.servicos add constraint servico_valido check (
+  data ? 'periodo' and data ? 'prestadorId' and (
+    ((data->>'regra') is distinct from 'desconto' and (data->>'repasse')::bigint >= 0)
+    or ((data->>'regra') = 'desconto' and (data->>'repasse')::bigint < 0 and (data->>'clinica')::bigint = -(data->>'repasse')::bigint)
+  )
+);

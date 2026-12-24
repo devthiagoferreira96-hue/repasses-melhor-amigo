@@ -4,6 +4,7 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const R = c => c == null ? '—' : (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const RN = c => c != null && c < 0 ? `<span class="neg">${R(c)}</span>` : R(c);
 const PCT = p => p == null ? '—' : (+p).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%';
 const centIn = c => c == null ? '' : (c / 100).toFixed(2).replace('.', ',');
 const pad = Core.pad;
@@ -17,8 +18,8 @@ const val = id => ($('#' + id)?.value ?? '');
 const setv = (id, v) => { const e = $('#' + id); if (e) e.value = v ?? ''; };
 const sumBy = (l, f) => l.reduce((a, x) => a + (f(x) || 0), 0);
 const TIPO = { plantonista: 'Plantonista', thvet: 'TH VET', outro: 'Outro prestador' };
-const REGRA = { percentual: 'Porcentagem', anestesia: 'Anestesia', internacao: 'Internação', manual: 'Repasse manual' };
-const RESUMO = { anestesia: 'Anestesias', consulta: 'Consultas', procedimento: 'Procedimentos', vacinacao: 'Vacinações', internacao: 'Internações', encaminhado: 'Encaminhados', radiologia: 'Radiologia', ultrassom: 'Ultrassonografia', ortopedia: 'Ortopedia', outro: 'Outros' };
+const REGRA = { percentual: 'Porcentagem', anestesia: 'Anestesia', internacao: 'Internação', manual: 'Repasse manual', desconto: 'Desconto (exame na clínica)' };
+const RESUMO = { anestesia: 'Anestesias', consulta: 'Consultas', procedimento: 'Procedimentos', vacinacao: 'Vacinações', internacao: 'Internações', encaminhado: 'Encaminhados', radiologia: 'Radiologia', ultrassom: 'Ultrassonografia', ortopedia: 'Ortopedia', exame: 'Exames descontados', outro: 'Outros' };
 const sitBadge = s => s ? `<span class="bd ${s}">${esc(Core.SITUACAO[s])}</span>` : '<span class="bd neutro">Sem valores</span>';
 const perTxt = p => p ? `${fd(p.de)} a ${fd(p.ate)}` : '—';
 const tipoAc = p => p?.tipo === 'inicio' ? 'Fechamento do dia ' + (+p.key.slice(8)) : 'Fechamento do dia ' + (+String(p?.key || '').slice(8));
@@ -354,6 +355,7 @@ function filtrar({ grupo, de, ate, ano, mes, prest, cat, st, q } = {}) {
 }
 const grupo_ = s => grupo(s.periodo, s.prestadorId);
 const regraTxt = s => {
+  if (s.regra === 'desconto') return `Exame rodado na clínica · desconta ${R(s.precoExame ?? -s.repasse)} do repasse`;
   if (s.regra === 'internacao') return `${s.codigo || ''} · ${R(s.valorFixo)} + ${s.animais} × ${R(s.valorPorAnimal)}${s.ajusteManual ? ' · ajustado' : ''}`;
   if (s.regra === 'anestesia') return s.insumosProprios ? 'Insumos da plantonista' : 'Negociado' + (s.negociacao === 'valor' ? ' (valor)' : '');
   if (s.regra === 'manual') return s.excedeAutorizado ? 'Excedente autorizado' : '';
@@ -468,8 +470,8 @@ function rPlantonistas() {
     const somaC = g => g.some(x => x.clinica != null) ? sumBy(g, x => x.clinica) : null;
     const linha = g => {
       const s = g[0], um = g.length === 1;
-      const lista = `<ul class="svlist">${g.map(x => `<li><span><b>${esc(x.categoriaNome)}</b>${x.descricao ? ` · ${esc(x.descricao)}` : ''}${regraTxt(x) ? `<small>${esc(regraTxt(x))}</small>` : ''}</span>${um ? '' : `<span class="svv">${R(x.valor)} × ${PCT(x.percentual)} = <b>${R(x.repasse)}</b></span>`}</li>`).join('')}</ul>`;
-      return `<tr><td>${fd(s.data)}</td><td><b>${esc(s.paciente)}</b>${s.obs ? `<small>${esc(s.obs)}</small>` : ''}${um ? '' : `<small>${g.length} serviços neste lançamento</small>`}</td><td>${esc(pName(s.prestadorId))}</td><td>${lista}</td><td class="n">${R(somaV(g))}</td><td class="n">${um ? PCT(s.percentual) : '—'}</td><td class="n"><b>${R(sumBy(g, x => x.repasse))}</b></td><td class="n">${R(somaC(g))}</td><td>${sitBadge(grupo_(s).sit)}</td><td class="act">${acoesAtend(g)}</td></tr>`;
+      const lista = `<ul class="svlist">${g.map(x => `<li><span><b>${esc(x.categoriaNome)}</b>${x.descricao ? ` · ${esc(x.descricao)}` : ''}${regraTxt(x) ? `<small>${esc(regraTxt(x))}</small>` : ''}</span>${um ? '' : x.regra === 'desconto' ? `<span class="svv">desconto = <b>${RN(x.repasse)}</b></span>` : `<span class="svv">${R(x.valor)} × ${PCT(x.percentual)} = <b>${RN(x.repasse)}</b></span>`}</li>`).join('')}</ul>`;
+      return `<tr><td>${fd(s.data)}</td><td><b>${esc(s.paciente)}</b>${s.obs ? `<small>${esc(s.obs)}</small>` : ''}${um ? '' : `<small>${g.length} serviços neste lançamento</small>`}</td><td>${esc(pName(s.prestadorId))}</td><td>${lista}</td><td class="n">${R(somaV(g))}</td><td class="n">${um ? PCT(s.percentual) : '—'}</td><td class="n"><b>${RN(sumBy(g, x => x.repasse))}</b></td><td class="n">${R(somaC(g))}</td><td>${sitBadge(grupo_(s).sit)}</td><td class="act">${acoesAtend(g)}</td></tr>`;
     };
     $('#pl-tab').innerHTML = `<thead><tr><th>Data</th><th>Paciente</th><th>Plantonista</th><th>Serviços</th><th class="n">Valor total</th><th class="n">%</th><th class="n">Repasse</th><th class="n">Clínica</th><th>Status</th><th></th></tr></thead>
     <tbody>${grupos.length ? grupos.map(linha).join('') : `<tr><td colspan="10" class="empty">Nenhum lançamento neste filtro.${canW ? ' Clique em <b>+ NOVO SERVIÇO</b> para lançar.' : ''}</td></tr>`}</tbody>
@@ -501,7 +503,7 @@ function rTh() {
   const porRes = r => sumBy(l.filter(s => s.resumo === r), s => s.valor);
   $('#th-kpis').innerHTML = [['Total de radiologia', R(porRes('radiologia')), ''], ['Total de ultrassonografia', R(porRes('ultrassom')), ''], ['Total de ortopedia', R(porRes('ortopedia')), ''], ['Total de repasses', R(sumBy(l, s => s.repasse)), 'tq'], ['Ficou para a clínica', R(sumBy(l, s => s.clinica)), 'ok'], ['Procedimentos', l.length, '']].map(([t, v, c]) => `<div class="kpi ${c}"><span>${t}</span><b>${v}</b></div>`).join('');
   $('#th-tab').innerHTML = `<thead><tr><th>Data</th><th>Paciente</th><th>Serviço</th><th>Procedimento</th><th class="n">Valor total</th><th class="n">Repasse TH VET</th><th class="n">Clínica</th><th>Status</th><th></th></tr></thead>
-  <tbody>${l.length ? l.map(s => `<tr><td>${fd(s.data)}</td><td>${esc(s.paciente)}</td><td>${esc(s.categoriaNome)}${th.length > 1 ? `<small>${esc(pName(s.prestadorId))}</small>` : ''}</td><td>${esc(s.descricao || '—')}${regraTxt(s) ? `<small>${esc(regraTxt(s))}</small>` : ''}</td><td class="n">${R(s.valor)}</td><td class="n"><b>${R(s.repasse)}</b></td><td class="n">${R(s.clinica)}</td><td>${sitBadge(grupo_(s).sit)}</td><td class="act">${acoesServ(s)}</td></tr>`).join('') : `<tr><td colspan="9" class="empty">Nenhum procedimento neste filtro.</td></tr>`}</tbody>
+  <tbody>${l.length ? l.map(s => `<tr><td>${fd(s.data)}</td><td>${esc(s.paciente)}</td><td>${esc(s.categoriaNome)}${th.length > 1 ? `<small>${esc(pName(s.prestadorId))}</small>` : ''}</td><td>${esc(s.descricao || '—')}${regraTxt(s) ? `<small>${esc(regraTxt(s))}</small>` : ''}</td><td class="n">${s.regra === 'desconto' ? '—' : R(s.valor)}</td><td class="n"><b>${RN(s.repasse)}</b></td><td class="n">${R(s.clinica)}</td><td>${sitBadge(grupo_(s).sit)}</td><td class="act">${acoesServ(s)}</td></tr>`).join('') : `<tr><td colspan="9" class="empty">Nenhum procedimento neste filtro.</td></tr>`}</tbody>
   <tfoot><tr><td colspan="4">Total de procedimentos: ${l.length}</td><td class="n">${R(sumBy(l, s => s.valor))}</td><td class="n">${R(sumBy(l, s => s.repasse))}</td><td class="n">${R(sumBy(l, s => s.clinica))}</td><td colspan="2"></td></tr></tfoot>`;
 }
 
@@ -592,7 +594,7 @@ function cardPrest(key, g) {
   const p = D.P[g.pid], l = servs().filter(s => s.periodo === key && s.prestadorId === g.pid);
   const isTh = p?.tipo === 'thvet';
   const res = porResumo(l);
-  const ordem = isTh ? ['radiologia', 'ultrassom', 'ortopedia', 'outro'] : ['anestesia', 'consulta', 'procedimento', 'vacinacao', 'internacao', 'encaminhado', 'outro'];
+  const ordem = isTh ? ['radiologia', 'ultrassom', 'ortopedia', 'exame', 'outro'] : ['anestesia', 'consulta', 'procedimento', 'vacinacao', 'internacao', 'encaminhado', 'exame', 'outro'];
   const porCat = {};
   for (const s of l) { (porCat[s.categoriaNome] = porCat[s.categoriaNome] || { n: 0, v: 0 }); porCat[s.categoriaNome].n++; porCat[s.categoriaNome].v += s.repasse; }
   return `<article class="pcard">
@@ -757,7 +759,7 @@ function rPrestadores() {
 let cfgSig = '';
 function rConfig() {
   $('#cf-banner').innerHTML = isAdmin ? '' : '<div class="banner info">Você pode consultar as configurações. Só o administrador altera regras, datas e formas de pagamento.</div>';
-  const valorRegra = c => c.regra === 'percentual' ? PCT(c.pct) : c.regra === 'anestesia' ? '100% com insumos próprios; senão negociado' : c.regra === 'internacao' ? `${R(c.fixo)} + ${R(c.porAnimal)} por animal` : 'Informado em cada lançamento';
+  const valorRegra = c => c.regra === 'percentual' ? PCT(c.pct) : c.regra === 'anestesia' ? '100% com insumos próprios; senão negociado' : c.regra === 'internacao' ? `${R(c.fixo)} + ${R(c.porAnimal)} por animal` : c.regra === 'desconto' ? `Desconta ${R(c.fixo)} do repasse` : 'Informado em cada lançamento';
   const tab = g => `<thead><tr><th>${g === 'plantonista' ? 'Plantonistas' : 'TH VET'}</th><th>Regra</th><th>Repasse</th><th></th></tr></thead><tbody>${cats(g).map(c => `<tr><td><b>${esc(c.nome)}</b>${c.ativo === false ? '<small>Inativa</small>' : ''}</td><td>${REGRA[c.regra]}</td><td>${esc(valorRegra(c))}</td><td class="act">${isAdmin ? `<button class="ib" data-act="cedit" data-id="${esc(c.id)}">Editar</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Nenhuma categoria.</td></tr>'}</tbody>`;
   $('#cf-cat-pl').innerHTML = tab('plantonista'); $('#cf-cat-th').innerHTML = tab('thvet');
   const sig = JSON.stringify([CFG.corte, CFG.dia1, CFG.dia2]);
@@ -845,7 +847,7 @@ function addItem(old) {
   const k = x => el.querySelector(`[data-k="${x}"]`);
   opts(k('cat'), cats('plantonista').filter(c => c.ativo !== false || c.id === old?.categoriaId).map(c => [c.id, c.nome]), 'Selecione a categoria…');
   if (old) {
-    k('cat').value = old.categoriaId; k('desc').value = old.descricao || ''; k('valor').value = centIn(old.valor);
+    k('cat').value = old.categoriaId; k('desc').value = old.descricao || ''; k('valor').value = centIn(old.regra === 'desconto' ? old.precoExame : old.valor);
     if (old.insumosProprios === true) el.querySelector('[data-k="ins"][value="sim"]').checked = true;
     if (old.insumosProprios === false) el.querySelector('[data-k="ins"][value="nao"]').checked = true;
     k('negtipo').value = old.negociacao === 'valor' ? 'valor' : 'pct';
@@ -859,7 +861,7 @@ function addItem(old) {
   el.addEventListener('input', e => { if (e.target.dataset.k === 'cat') return; itemCalc(el); svTotais(); });
   el.addEventListener('change', e => {
     const kk = e.target.dataset.k;
-    if (kk === 'cat') { ['negpct', 'negval', 'repaj', 'just', 'pct'].forEach(x => k(x).value = ''); k('aj').checked = false; el.querySelectorAll('[data-k="ins"]').forEach(r => r.checked = false); }
+    if (kk === 'cat') { if (D.C[e.target.value]?.regra === 'desconto' || el._desconto) k('valor').value = ''; el._desconto = D.C[e.target.value]?.regra === 'desconto'; ['negpct', 'negval', 'repaj', 'just', 'pct'].forEach(x => k(x).value = ''); k('aj').checked = false; el.querySelectorAll('[data-k="ins"]').forEach(r => r.checked = false); }
     if (kk === 'aj' && !k('aj').checked) k('repaj').value = '';
     itemCalc(el); svTotais();
   });
@@ -880,7 +882,7 @@ function itemEntrada(el) {
   const b = itemBase(el, c), ins = el.querySelector('[data-k="ins"]:checked')?.value;
   return {
     c, b, e: {
-      regra: c.regra, valor: Core.toCent(k('valor').value), pct: b.pct, ajuste: k('aj').checked, pctAjuste: Core.toPct(k('pct').value),
+      regra: c.regra, valor: Core.toCent(k('valor').value), desconto: Core.toCent(k('valor').value), pct: b.pct, ajuste: k('aj').checked, pctAjuste: Core.toPct(k('pct').value),
       insumos: ins === 'sim' ? true : ins === 'nao' ? false : null, neg: k('negtipo').value === 'valor' ? 'valor' : 'pct', negPct: Core.toPct(k('negpct').value), negValor: Core.toCent(k('negval').value),
       animais: /^\d+$/.test(k('animais').value.trim()) ? +k('animais').value.trim() : null, fixo: b.fixo, porAnimal: b.porAnimal, repAjuste: Core.toCent(k('repaj').value)
     }
@@ -890,14 +892,15 @@ function itemCalc(el) {
   const k = x => el.querySelector(`[data-k="${x}"]`), q = (a, x) => el.querySelector(`[data-${a}="${x}"]`);
   const show = (x, v) => { const n = q('r', x); if (n) n.hidden = !v; };
   const { c, b, e } = itemEntrada(el), reg = c?.regra;
-  show('valor', !!c); show('anest', reg === 'anestesia'); show('neg', reg === 'anestesia' && e.insumos === false);
+  show('valor', !!c); show('anest', reg === 'anestesia');
+  if (reg === 'desconto' && !k('valor').value && b.fixo) k('valor').value = centIn(b.fixo); show('neg', reg === 'anestesia' && e.insumos === false);
   show('negpct', e?.neg !== 'valor'); show('negval', e?.neg === 'valor');
   show('int', reg === 'internacao');
   show('pct', reg === 'percentual' || (reg === 'anestesia' && e.insumos === true));
   show('aj', reg === 'percentual' || reg === 'internacao');
   show('repaj', reg === 'internacao' && e.ajuste);
   show('just', ((reg === 'percentual' || reg === 'internacao') && e.ajuste) || (reg === 'anestesia' && e.insumos === false));
-  q('l', 'valor').textContent = reg === 'internacao' ? 'Valor cobrado do cliente (R$, opcional)' : 'Valor cobrado (R$)';
+  q('l', 'valor').textContent = reg === 'internacao' ? 'Valor cobrado do cliente (R$, opcional)' : reg === 'desconto' ? 'Valor do exame a descontar da plantonista (R$)' : 'Valor cobrado (R$)';
   q('l', 'just').textContent = reg === 'anestesia' ? 'Justificativa ou acordo (opcional)' : 'Justificativa do ajuste (obrigatória)';
   const pe = k('pct');
   if (reg === 'percentual') { pe.readOnly = !e.ajuste; if (!e.ajuste) pe.value = String(b.pct).replace('.', ','); q('l', 'pcth').textContent = `Padrão da categoria: ${PCT(b.pct)}${e.ajuste ? ' · ajuste manual ligado' : ''}`; }
@@ -920,13 +923,12 @@ function svTotais() {
   for (const el of els) {
     const { r } = itemCalc(el);
     if (r.repasse == null) okRep = false; else rep += r.repasse;
-    const val = Core.toCent(el.querySelector('[data-k="valor"]').value);
-    if (val != null) v += val;
+    if (r.valor != null) v += r.valor;
     if (r.clinica == null) semValor++; else cli += r.clinica;
   }
   $('#sv-tval').textContent = R(v); $('#sv-rep').textContent = okRep ? R(rep) : '—'; $('#sv-cli').textContent = R(cli);
   const avisos = [];
-  if (cli < 0 || els.some(el => (itemCalc(el).r.clinica ?? 0) < 0)) avisos.push('Atenção: em algum serviço o repasse ficou maior que o valor cobrado.');
+  if (els.some(el => { const x = itemCalc(el); return x.c?.regra !== 'desconto' && (x.r.clinica ?? 0) < 0; })) avisos.push('Atenção: em algum serviço o repasse ficou maior que o valor cobrado.');
   if (semValor && okRep) avisos.push('Internação sem valor cobrado não entra no total da clínica.');
   $('#sv-warn').textContent = avisos.join(' ');
 }
@@ -983,7 +985,7 @@ async function svSalvar(e) {
     const old = el._old?.id && D.S[el._old.id] ? D.S[el._old.id] : null;
     itens.push({ old, o: {
       categoriaId: c.id, categoriaNome: c.nome, regra: c.regra, resumo: c.resumo || 'outro', descricao: k('desc').value.trim(),
-      valor: en.valor, percentual: r.pct, repasse: r.repasse, clinica: c.regra === 'internacao' && en.valor == null ? null : r.clinica,
+      valor: c.regra === 'desconto' ? 0 : en.valor, precoExame: c.regra === 'desconto' ? en.desconto : null, percentual: r.pct, repasse: r.repasse, clinica: c.regra === 'internacao' && en.valor == null ? null : r.clinica,
       ajusteManual: (c.regra === 'percentual' || c.regra === 'internacao') && en.ajuste, justificativa: just,
       insumosProprios: c.regra === 'anestesia' ? en.insumos : null, negociacao: c.regra === 'anestesia' && en.insumos === false ? (en.neg === 'valor' ? 'valor' : 'percentual') : null,
       animais: c.regra === 'internacao' ? en.animais : null, diarias: c.regra === 'internacao' && /^\d+$/.test(k('diarias').value.trim()) ? +k('diarias').value.trim() : null,
@@ -1035,34 +1037,44 @@ function novoTh(s) {
   $('#th-prest-row').hidden = ps.length <= 1;
   opts('#th-cat', cats('thvet').filter(c => c.ativo !== false || c.id === s?.categoriaId).map(c => [c.id, c.nome]), 'Selecione…');
   setv('th-id', s?.id); setv('th-data', s?.data || hoje()); if (s) setv('th-prest', s.prestadorId); setv('th-pac', s?.paciente); setv('th-cat', s?.categoriaId || ''); setv('th-proc', s?.descricao);
-  setv('th-valor', centIn(s?.valor)); setv('th-rep', centIn(s?.repasse)); $('#th-aut').checked = !!s?.excedeAutorizado; setv('th-just', s?.justificativa); setv('th-obs', s?.obs);
+  setv('th-valor', centIn(s?.regra === 'desconto' ? s.precoExame : s?.valor)); setv('th-rep', s?.regra === 'desconto' ? '' : centIn(s?.repasse)); $('#th-aut').checked = !!s?.excedeAutorizado; setv('th-just', s?.justificativa); setv('th-obs', s?.obs);
   $('#th-err').textContent = ''; $('#th-mais').hidden = !!s;
   thCalc(); abrir('mTh');
 }
 function thCalc() {
-  const v = Core.toCent(val('th-valor')), rp = Core.toCent(val('th-rep'));
-  $('#th-r').textContent = R(rp); $('#th-cli').textContent = v != null && rp != null ? R(v - rp) : '—';
-  $('#th-exc').hidden = !(v != null && rp != null && rp > v);
-  return { v, rp };
+  const c = D.C[val('th-cat')], desc = c?.regra === 'desconto';
+  $('#th-rep-row').hidden = desc;
+  $('#th-valor-lbl').textContent = desc ? 'Valor do exame a descontar da TH VET (R$)' : 'Valor total cobrado do cliente (R$)';
+  $('#th-proc-lbl').textContent = desc ? 'Exame' : 'Nome do procedimento';
+  const v = Core.toCent(val('th-valor')), rp = desc ? (v == null ? null : -v) : Core.toCent(val('th-rep'));
+  $('#th-r').textContent = R(rp); $('#th-cli').textContent = desc ? R(v) : v != null && rp != null ? R(v - rp) : '—';
+  $('#th-exc').hidden = desc || !(v != null && rp != null && rp > v);
+  return { v, rp, desc, c };
 }
 ['th-valor', 'th-rep'].forEach(i => $('#' + i).addEventListener('input', thCalc));
+$('#th-cat').addEventListener('change', () => {
+  const c = D.C[val('th-cat')];
+  if (c?.regra === 'desconto') { setv('th-valor', centIn(c.fixo)); setv('th-rep', ''); if (!val('th-proc').trim()) setv('th-proc', c.nome); }
+  thCalc();
+});
 $('#th-form').addEventListener('submit', async e => {
   e.preventDefault();
   const mais = e.submitter?.id === 'th-mais';
   const err = t => { $('#th-err').textContent = t; };
-  const { v, rp } = thCalc(), c = D.C[val('th-cat')], old = thOld;
+  const { v, rp, desc } = thCalc(), c = D.C[val('th-cat')], old = thOld;
   if (!val('th-data')) return err('Informe a data do procedimento.');
   if (!val('th-prest')) return err('Escolha o prestador.');
   if (!val('th-pac').trim()) return err('Informe o nome do paciente.');
   if (!c) return err('Escolha o tipo de serviço.');
   if (!val('th-proc').trim()) return err('Informe o nome do procedimento.');
+  if (desc && !(v > 0)) return err('Informe o valor do exame a descontar.');
   if (v == null || v < 0) return err('Informe o valor total cobrado do cliente.');
-  if (rp == null || rp < 0) return err('Informe o valor do repasse para a TH VET.');
-  const exc = rp > v;
+  if (!desc && (rp == null || rp < 0)) return err('Informe o valor do repasse para a TH VET.');
+  const exc = !desc && rp > v;
   if (exc && (!$('#th-aut').checked || !val('th-just').trim())) return err('O repasse passa do valor cobrado: marque "situação excepcional autorizada" e escreva a justificativa.');
   const trava = (() => { svOld = old; return travaPeriodo(val('th-data')); })(); svOld = null; if (trava) return err(trava);
-  const r = Core.calcular({ regra: 'manual', valor: v, repManual: rp });
-  const o = { data: val('th-data'), prestadorId: val('th-prest'), grupo: 'thvet', categoriaId: c.id, categoriaNome: c.nome, regra: 'manual', resumo: c.resumo || 'outro', paciente: val('th-pac').trim(), descricao: val('th-proc').trim(), valor: v, percentual: null, repasse: r.repasse, clinica: r.clinica, excedeAutorizado: exc, justificativa: exc ? val('th-just').trim() : '', obs: val('th-obs').trim(), regraPadrao: { pct: null, fixo: null, porAnimal: null } };
+  const r = desc ? Core.calcular({ regra: 'desconto', desconto: v }) : Core.calcular({ regra: 'manual', valor: v, repManual: rp });
+  const o = { data: val('th-data'), prestadorId: val('th-prest'), grupo: 'thvet', categoriaId: c.id, categoriaNome: c.nome, regra: desc ? 'desconto' : 'manual', resumo: c.resumo || 'outro', paciente: val('th-pac').trim(), descricao: val('th-proc').trim(), valor: desc ? 0 : v, precoExame: desc ? v : null, percentual: null, repasse: r.repasse, clinica: r.clinica, excedeAutorizado: exc, justificativa: exc ? val('th-just').trim() : '', obs: val('th-obs').trim(), regraPadrao: { pct: null, fixo: null, porAnimal: null } };
   const dup = servs().find(s => s.id !== old?.id && s.grupo === 'thvet' && s.data === o.data && s.paciente.trim().toLowerCase() === o.paciente.toLowerCase() && s.descricao?.trim().toLowerCase() === o.descricao.toLowerCase() && s.valor === v);
   if (dup) { const q = await confirmar('Possível lançamento duplicado', `Já existe ${dup.descricao} de ${dup.paciente} em ${fd(dup.data)} com o mesmo valor. Lançar mesmo assim?`, { ok: 'Lançar mesmo assim' }); if (!q.ok) return; }
   const ok = await salvarBase(o, old, old ? 'Procedimento atualizado' : 'Procedimento adicionado', x => `TH VET · ${x.categoriaNome} · ${x.descricao} · ${x.paciente} · repasse ${R(x.repasse)}`);
@@ -1159,7 +1171,7 @@ function novaCat(c) {
   $('#ct-grupo').disabled = $('#ct-regra').disabled = !!c && servs().some(s => s.categoriaId === c.id);
   $('#ct-err').textContent = ''; ctShow(); abrir('mCat');
 }
-function ctShow() { const r = val('ct-regra'); $('#ct-pct-row').hidden = r !== 'percentual'; $('#ct-fixo-row').hidden = $('#ct-ani-row').hidden = r !== 'internacao'; }
+function ctShow() { const r = val('ct-regra'); $('#ct-pct-row').hidden = r !== 'percentual'; $('#ct-fixo-row').hidden = r !== 'internacao' && r !== 'desconto'; $('#ct-ani-row').hidden = r !== 'internacao'; $('#ct-fixo-lbl').textContent = r === 'desconto' ? 'Valor padrão do exame a descontar (R$)' : 'Valor fixo (R$)'; }
 $('#ct-regra').addEventListener('input', ctShow);
 $('#ct-form').addEventListener('submit', async e => {
   e.preventDefault();
@@ -1168,12 +1180,13 @@ $('#ct-form').addEventListener('submit', async e => {
   const pct = Core.toPct(val('ct-pct')), fixo = Core.toCent(val('ct-fixo')), ani = Core.toCent(val('ct-ani'));
   if (r === 'percentual' && (pct == null || pct < 0 || pct > 100)) return err('Porcentagem de 0 a 100.');
   if (r === 'internacao' && (fixo == null || ani == null || fixo < 0 || ani < 0)) return err('Informe o valor fixo e o adicional por animal.');
+  if (r === 'desconto' && !(fixo > 0)) return err('Informe o valor padrão do exame (pode ser mudado em cada lançamento).');
   const grupo = val('ct-grupo');
   const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
   const igual = Object.values(D.C).find(c => c.id !== id && c.grupo === grupo && norm(c.nome) === norm(nome));
   if (igual) return err(`Já existe a categoria "${igual.nome}" neste módulo${igual.ativo === false ? ' (inativa: edite e ative em vez de criar outra)' : ''}.`);
-  if (grupo === 'thvet' && r !== 'manual' && !old) { const q = await confirmar('Regra da TH VET', 'O prompt pede repasse informado à mão para a TH VET. Usar outra regra mesmo assim?', { ok: 'Usar mesmo assim' }); if (!q.ok) return; }
-  const o = { ...(old ? clean(old) : { ordem: 50 }), nome, grupo, regra: r, pct: r === 'percentual' ? pct : r === 'anestesia' ? 100 : null, fixo: r === 'internacao' ? fixo : null, porAnimal: r === 'internacao' ? ani : null, resumo: val('ct-resumo'), ativo: val('ct-ativo') === '1', updatedAt: Date.now() };
+  if (grupo === 'thvet' && r !== 'manual' && r !== 'desconto' && !old) { const q = await confirmar('Regra da TH VET', 'O prompt pede repasse informado à mão para a TH VET. Usar outra regra mesmo assim?', { ok: 'Usar mesmo assim' }); if (!q.ok) return; }
+  const o = { ...(old ? clean(old) : { ordem: 50 }), nome, grupo, regra: r, pct: r === 'percentual' ? pct : r === 'anestesia' ? 100 : null, fixo: r === 'internacao' || r === 'desconto' ? fixo : null, porAnimal: r === 'internacao' ? ani : null, resumo: val('ct-resumo'), ativo: val('ct-ativo') === '1', updatedAt: Date.now() };
   const cid = id || nid();
   const antes = old ? `${old.pct ?? ''} ${old.fixo ?? ''} ${old.porAnimal ?? ''}` : '';
   if (await w(() => put('categorias', cid, o), 'Categoria salva')) { log(old ? 'Alterou regra de categoria' : 'Criou categoria', `${nome} · ${REGRA[r]}${r === 'percentual' ? ' ' + PCT(pct) : ''}${r === 'internacao' ? ` ${R(fixo)} + ${R(ani)}/animal` : ''}${old ? ` (antes: ${antes.trim() || '—'})` : ''}`, cid); fechar('mCat'); }

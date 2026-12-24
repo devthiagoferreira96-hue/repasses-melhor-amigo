@@ -146,6 +146,7 @@ th{text-align:left;font-size:12px;font-weight:800;color:var(--mut);background:va
 td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
 tbody tr:hover td{background:var(--lb2)}
 td small{display:block;color:var(--mut);font-size:12px}
+.neg{color:var(--bd)}
 .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 tfoot td{font-weight:800;background:var(--lb);border-bottom:0}
 td.act{white-space:nowrap;text-align:right}
@@ -153,7 +154,7 @@ td.act{white-space:nowrap;text-align:right}
 .ib:hover{border-color:var(--tq)}.ib.del{color:var(--bd)}
 .empty{text-align:center;color:var(--mut);padding:36px 12px!important}
 .bd{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:800;white-space:nowrap}
-.bd.pago{background:var(--okb);color:var(--ok)}.bd.parcial,.bd.aguardando,.bd.fechado{background:var(--wrb);color:var(--wr)}.bd.atraso{background:var(--bdb);color:var(--bd)}.bd.neutro{background:var(--lb);color:var(--tqd)}.bd.est{background:var(--lb2);color:var(--mut);text-decoration:line-through}
+.bd.pago{background:var(--okb);color:var(--ok)}.bd.parcial,.bd.aguardando,.bd.fechado{background:var(--wrb);color:var(--wr)}.bd.atraso{background:var(--bdb);color:var(--bd)}.bd.credito{background:var(--bdb);color:var(--bd)}.bd.neutro{background:var(--lb);color:var(--tqd)}.bd.est{background:var(--lb2);color:var(--mut);text-decoration:line-through}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 .kpis{}@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi b{font-size:18px}.kpi{padding:12px}}
 .kpi{background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--sh)}
@@ -314,9 +315,9 @@ body.modal-open{overflow:hidden}
       <label id="th-prest-row">Prestador<select id="th-prest"></select></label>
       <label>Nome do paciente<input id="th-pac" autocomplete="off"></label>
       <label>Tipo de serviço<select id="th-cat"></select></label>
-      <label class="full">Nome do procedimento<input id="th-proc" autocomplete="off" placeholder="Ex.: Raio-X de tórax, osteossíntese de fêmur"></label>
-      <label>Valor total cobrado do cliente (R$)<input id="th-valor" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
-      <label>Valor do repasse para TH VET (R$)<input id="th-rep" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
+      <label class="full"><span id="th-proc-lbl">Nome do procedimento</span><input id="th-proc" autocomplete="off" placeholder="Ex.: Raio-X de tórax, osteossíntese de fêmur"></label>
+      <label><span id="th-valor-lbl">Valor total cobrado do cliente (R$)</span><input id="th-valor" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
+      <label id="th-rep-row">Valor do repasse para TH VET (R$)<input id="th-rep" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
       <div class="full ask" id="th-exc" hidden>
         <p><b>O repasse ficou maior que o valor cobrado.</b> Só é permitido em situação excepcional autorizada.</p>
         <label class="chk"><input type="checkbox" id="th-aut"> Situação excepcional autorizada</label>
@@ -379,11 +380,11 @@ body.modal-open{overflow:hidden}
     <div class="fg">
       <label class="full">Nome<input id="ct-nome" autocomplete="off"></label>
       <label>Módulo<select id="ct-grupo"><option value="plantonista">Plantonistas</option><option value="thvet">TH VET</option></select></label>
-      <label>Regra de cálculo<select id="ct-regra"><option value="percentual">Porcentagem</option><option value="anestesia">Anestesia (pergunta insumos)</option><option value="internacao">Internação (fixo + por animal)</option><option value="manual">Repasse informado à mão</option></select></label>
+      <label>Regra de cálculo<select id="ct-regra"><option value="percentual">Porcentagem</option><option value="anestesia">Anestesia (pergunta insumos)</option><option value="internacao">Internação (fixo + por animal)</option><option value="manual">Repasse informado à mão</option><option value="desconto">Desconto: exame do prestador rodado na clínica</option></select></label>
       <label id="ct-pct-row">Porcentagem de repasse (%)<input id="ct-pct" inputmode="decimal"></label>
-      <label id="ct-fixo-row" hidden>Valor fixo (R$)<input id="ct-fixo" inputmode="decimal"></label>
+      <label id="ct-fixo-row" hidden><span id="ct-fixo-lbl">Valor fixo (R$)</span><input id="ct-fixo" inputmode="decimal"></label>
       <label id="ct-ani-row" hidden>Adicional por animal (R$)<input id="ct-ani" inputmode="decimal"></label>
-      <label>Agrupar no demonstrativo como<select id="ct-resumo"><option value="anestesia">Anestesias</option><option value="consulta">Consultas</option><option value="procedimento">Procedimentos</option><option value="vacinacao">Vacinações</option><option value="internacao">Internações</option><option value="encaminhado">Encaminhados</option><option value="radiologia">Radiologia</option><option value="ultrassom">Ultrassonografia</option><option value="ortopedia">Ortopedia</option><option value="outro">Outros</option></select></label>
+      <label>Agrupar no demonstrativo como<select id="ct-resumo"><option value="anestesia">Anestesias</option><option value="consulta">Consultas</option><option value="procedimento">Procedimentos</option><option value="vacinacao">Vacinações</option><option value="internacao">Internações</option><option value="encaminhado">Encaminhados</option><option value="radiologia">Radiologia</option><option value="ultrassom">Ultrassonografia</option><option value="ortopedia">Ortopedia</option><option value="exame">Exames descontados</option><option value="outro">Outros</option></select></label>
       <label>Status<select id="ct-ativo"><option value="1">Ativa</option><option value="0">Inativa</option></select></label>
     </div>
     <p class="small muted">Mudar uma regra vale só para os próximos lançamentos. Os serviços já lançados guardam a regra do dia em que foram feitos.</p>
