@@ -94,6 +94,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
     <a href="#dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</a>
     <a href="#plantonistas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>Plantonistas</a>
     <a href="#th-vet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3M7 11h2l1.5-3 3 6L15 11h2"/></svg>TH VET</a>
+    <a href="#recepcao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="m8.5 15 2.2 2.2 4.8-4.7"/></svg>Recepção Volante</a>
     <a href="#acertos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="1.6" fill="currentColor"/></svg>Acertos Quinzenais</a>
     <a href="#historico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Histórico de Pagamentos</a>
     <a href="#relatorios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 17v-3M12 17v-6M15 17v-4"/></svg>Relatórios</a>
@@ -176,6 +177,7 @@ td.act{white-space:nowrap;text-align:right}
   <section class="page" id="pg-dashboard" hidden></section>
   <section class="page" id="pg-plantonistas" hidden></section>
   <section class="page" id="pg-th-vet" hidden></section>
+  <section class="page" id="pg-recepcao" hidden></section>
   <section class="page" id="pg-acertos" hidden></section>
   <section class="page" id="pg-historico" hidden></section>
   <section class="page" id="pg-relatorios" hidden></section>
@@ -232,6 +234,20 @@ td.act{white-space:nowrap;text-align:right}
 .repbtn small{display:block;color:var(--mut);font-weight:500;font-size:12px}
 .repbtn.on{border-color:var(--tq);background:var(--lb)}
 .actop{grid-template-columns:minmax(0,340px) minmax(0,1fr);align-items:start}@media(max-width:900px){.actop{grid-template-columns:minmax(0,1fr)}}
+.rcgrid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}@media(max-width:900px){.rcgrid{grid-template-columns:minmax(0,1fr)}}
+.bigcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.bigcal .h{text-align:center;font-size:12px;font-weight:800;color:var(--mut);padding:4px 0}.bigcal .h.fds{color:var(--bd)}
+.bigcal .d{min-height:64px;border:1px solid var(--line);border-radius:10px;background:var(--sf);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:inherit;font-weight:700;font-size:16px;color:var(--ink);cursor:pointer;padding:4px}
+.bigcal .d.o{border:0;background:none;cursor:default}
+.bigcal .d.fds span{color:var(--bd)}
+.bigcal .d:hover:not(:disabled):not(.o){border-color:var(--tq)}
+.bigcal .d.t{outline:2px solid var(--tq);outline-offset:1px}
+.bigcal .d.on{background:var(--tq);border-color:var(--tq);color:#fff}.bigcal .d.on span{color:#fff}
+.bigcal .d.on.s-pago{background:var(--ok);border-color:var(--ok)}.bigcal .d.on.s-atraso{background:var(--bd);border-color:var(--bd)}.bigcal .d.on.s-parcial{background:#d49a00;border-color:#d49a00}
+.bigcal .d small{font-size:11px;font-weight:700;opacity:.95}
+.bigcal .d:disabled{opacity:.35;cursor:not-allowed}.bigcal .d.tr:not(.on){background:var(--line)}
+@media(max-width:600px){.bigcal{gap:3px}.bigcal .d{min-height:50px;font-size:14px}.bigcal .d small{font-size:9px}}
+.rcac{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.rcac:last-child{border-bottom:0}.rcac small{display:block;color:var(--mut);font-size:12px}
 .log li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
 @media(max-width:640px){.actop{grid-template-columns:minmax(0,340px) minmax(0,1fr);align-items:start}@media(max-width:900px){.actop{grid-template-columns:minmax(0,1fr)}}
 .log li{grid-template-columns:minmax(0,1fr)}}
@@ -337,7 +353,7 @@ body.modal-open{overflow:hidden}
     <input type="hidden" id="pr-id">
     <div class="fg">
       <label class="full">Nome completo<input id="pr-nome" autocomplete="off"></label>
-      <label>Tipo<select id="pr-tipo"><option value="plantonista">Plantonista</option><option value="thvet">TH VET (empresa)</option><option value="outro">Outro prestador</option></select></label>
+      <label>Tipo<select id="pr-tipo"><option value="plantonista">Plantonista</option><option value="thvet">TH VET (empresa)</option><option value="recepcao">Recepcionista volante</option><option value="outro">Outro prestador</option></select></label>
       <label>Status<select id="pr-ativo"><option value="1">Ativo</option><option value="0">Inativo</option></select></label>
       <label>CPF ou CNPJ (opcional)<input id="pr-doc" inputmode="numeric" autocomplete="off"></label>
       <label>Telefone (opcional)<input id="pr-tel" inputmode="tel" autocomplete="off"></label>
@@ -379,12 +395,12 @@ body.modal-open{overflow:hidden}
     <input type="hidden" id="ct-id">
     <div class="fg">
       <label class="full">Nome<input id="ct-nome" autocomplete="off"></label>
-      <label>Módulo<select id="ct-grupo"><option value="plantonista">Plantonistas</option><option value="thvet">TH VET</option></select></label>
-      <label>Regra de cálculo<select id="ct-regra"><option value="percentual">Porcentagem</option><option value="anestesia">Anestesia (pergunta insumos)</option><option value="internacao">Internação (fixo + por animal)</option><option value="manual">Repasse informado à mão</option><option value="desconto">Desconto: exame do prestador rodado na clínica</option></select></label>
+      <label>Módulo<select id="ct-grupo"><option value="plantonista">Plantonistas</option><option value="thvet">TH VET</option><option value="recepcao">Recepção volante</option></select></label>
+      <label>Regra de cálculo<select id="ct-regra"><option value="percentual">Porcentagem</option><option value="anestesia">Anestesia (pergunta insumos)</option><option value="internacao">Internação (fixo + por animal)</option><option value="manual">Repasse informado à mão</option><option value="desconto">Desconto: exame do prestador rodado na clínica</option><option value="diaria">Valor por dia trabalhado</option></select></label>
       <label id="ct-pct-row">Porcentagem de repasse (%)<input id="ct-pct" inputmode="decimal"></label>
       <label id="ct-fixo-row" hidden><span id="ct-fixo-lbl">Valor fixo (R$)</span><input id="ct-fixo" inputmode="decimal"></label>
       <label id="ct-ani-row" hidden>Adicional por animal (R$)<input id="ct-ani" inputmode="decimal"></label>
-      <label>Agrupar no demonstrativo como<select id="ct-resumo"><option value="anestesia">Anestesias</option><option value="consulta">Consultas</option><option value="procedimento">Procedimentos</option><option value="vacinacao">Vacinações</option><option value="internacao">Internações</option><option value="encaminhado">Encaminhados</option><option value="radiologia">Radiologia</option><option value="ultrassom">Ultrassonografia</option><option value="ortopedia">Ortopedia</option><option value="exame">Exames descontados</option><option value="outro">Outros</option></select></label>
+      <label>Agrupar no demonstrativo como<select id="ct-resumo"><option value="anestesia">Anestesias</option><option value="consulta">Consultas</option><option value="procedimento">Procedimentos</option><option value="vacinacao">Vacinações</option><option value="internacao">Internações</option><option value="encaminhado">Encaminhados</option><option value="radiologia">Radiologia</option><option value="ultrassom">Ultrassonografia</option><option value="ortopedia">Ortopedia</option><option value="exame">Exames descontados</option><option value="diaria">Dias trabalhados</option><option value="outro">Outros</option></select></label>
       <label>Status<select id="ct-ativo"><option value="1">Ativa</option><option value="0">Inativa</option></select></label>
     </div>
     <p class="small muted">Mudar uma regra vale só para os próximos lançamentos. Os serviços já lançados guardam a regra do dia em que foram feitos.</p>

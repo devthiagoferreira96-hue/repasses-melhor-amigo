@@ -17,9 +17,9 @@ const MESC = MES.map(m => m.slice(0, 3));
 const val = id => ($('#' + id)?.value ?? '');
 const setv = (id, v) => { const e = $('#' + id); if (e) e.value = v ?? ''; };
 const sumBy = (l, f) => l.reduce((a, x) => a + (f(x) || 0), 0);
-const TIPO = { plantonista: 'Plantonista', thvet: 'TH VET', outro: 'Outro prestador' };
-const REGRA = { percentual: 'Porcentagem', anestesia: 'Anestesia', internacao: 'Internação', manual: 'Repasse manual', desconto: 'Desconto (exame na clínica)' };
-const RESUMO = { anestesia: 'Anestesias', consulta: 'Consultas', procedimento: 'Procedimentos', vacinacao: 'Vacinações', internacao: 'Internações', encaminhado: 'Encaminhados', radiologia: 'Radiologia', ultrassom: 'Ultrassonografia', ortopedia: 'Ortopedia', exame: 'Exames descontados', outro: 'Outros' };
+const TIPO = { plantonista: 'Plantonista', thvet: 'TH VET', recepcao: 'Recepcionista volante', outro: 'Outro prestador' };
+const REGRA = { percentual: 'Porcentagem', anestesia: 'Anestesia', internacao: 'Internação', manual: 'Repasse manual', desconto: 'Desconto (exame na clínica)', diaria: 'Valor por dia' };
+const RESUMO = { anestesia: 'Anestesias', consulta: 'Consultas', procedimento: 'Procedimentos', vacinacao: 'Vacinações', internacao: 'Internações', encaminhado: 'Encaminhados', radiologia: 'Radiologia', ultrassom: 'Ultrassonografia', ortopedia: 'Ortopedia', exame: 'Exames descontados', diaria: 'Dias trabalhados', outro: 'Outros' };
 const sitBadge = s => s ? `<span class="bd ${s}">${esc(Core.SITUACAO[s])}</span>` : '<span class="bd neutro">Sem valores</span>';
 const perTxt = p => p ? `${fd(p.de)} a ${fd(p.ate)}` : '—';
 const tipoAc = p => p?.tipo === 'inicio' ? 'Fechamento do dia ' + (+p.key.slice(8)) : 'Fechamento do dia ' + (+String(p?.key || '').slice(8));
@@ -138,7 +138,7 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { const m = $$('.modal:not([hidden])').pop(); if (m) fechar(m.id); } });
 
 /* ===================== páginas (estrutura) ===================== */
-const ROUTES = { dashboard: 'Dashboard', plantonistas: 'Plantonistas', 'th-vet': 'TH VET', acertos: 'Acertos Quinzenais', historico: 'Histórico de Pagamentos', relatorios: 'Relatórios', prestadores: 'Prestadores', configuracoes: 'Configurações' };
+const ROUTES = { dashboard: 'Dashboard', plantonistas: 'Plantonistas', 'th-vet': 'TH VET', recepcao: 'Recepção Volante', acertos: 'Acertos Quinzenais', historico: 'Histórico de Pagamentos', relatorios: 'Relatórios', prestadores: 'Prestadores', configuracoes: 'Configurações' };
 let route = 'dashboard';
 const mesAtual = () => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() + 1 }; };
 const iniMes = () => { const { y, m } = mesAtual(); return Core.iso(y, m, 1); };
@@ -254,7 +254,7 @@ $('#pg-relatorios').innerHTML = `
 
 $('#pg-prestadores').innerHTML = `
 <div class="pagehead">
-  <div class="filters" style="margin:0;flex:1"><label>Tipo<select id="pp-tipo"><option value="">Todos</option><option value="plantonista">Plantonistas</option><option value="thvet">TH VET</option><option value="outro">Outros</option></select></label><label>Status<select id="pp-st"><option value="">Todos</option><option value="1">Ativos</option><option value="0">Inativos</option></select></label></div>
+  <div class="filters" style="margin:0;flex:1"><label>Tipo<select id="pp-tipo"><option value="">Todos</option><option value="plantonista">Plantonistas</option><option value="thvet">TH VET</option><option value="recepcao">Recepção volante</option><option value="outro">Outros</option></select></label><label>Status<select id="pp-st"><option value="">Todos</option><option value="1">Ativos</option><option value="0">Inativos</option></select></label></div>
   <div class="acts w"><button class="btn primary big" data-newprest="">+ NOVO PRESTADOR</button></div>
 </div>
 <div class="card flush"><div class="scroll"><table class="stack" id="pp-tab"></table></div></div>`;
@@ -263,7 +263,7 @@ $('#pg-configuracoes').innerHTML = `
 <div id="cf-banner"></div>
 <div class="sec" style="margin-top:0"><h2>Categorias e regras de repasse <button class="btn sm primary adm" data-newcat>+ Nova categoria</button></h2>
   <p class="muted small" style="margin-top:-6px">Porcentagens, valores fixos e regras da internação. Uma mudança aqui vale só para os próximos lançamentos.</p>
-  <div class="grid g2"><div class="card flush"><div class="scroll"><table class="stack" id="cf-cat-pl"></table></div></div><div class="card flush"><div class="scroll"><table class="stack" id="cf-cat-th"></table></div></div></div>
+  <div class="grid g2"><div class="card flush"><div class="scroll"><table class="stack" id="cf-cat-pl"></table></div></div><div class="card flush"><div class="scroll"><table class="stack" id="cf-cat-th"></table></div></div><div class="card flush"><div class="scroll"><table class="stack" id="cf-cat-rc"></table></div></div></div>
 </div>
 <div class="grid g2 sec">
   <div class="card"><h3>Datas dos acertos</h3>
@@ -355,6 +355,7 @@ function filtrar({ grupo, de, ate, ano, mes, prest, cat, st, q } = {}) {
 }
 const grupo_ = s => grupo(s.periodo, s.prestadorId);
 const regraTxt = s => {
+  if (s.regra === 'diaria') return 'Dia trabalhado';
   if (s.regra === 'desconto') return `Exame rodado na clínica · desconta ${R(s.precoExame ?? -s.repasse)} do repasse`;
   if (s.regra === 'internacao') return `${s.codigo || ''} · ${R(s.valorFixo)} + ${s.animais} × ${R(s.valorPorAnimal)}${s.ajusteManual ? ' · ajustado' : ''}`;
   if (s.regra === 'anestesia') return s.insumosProprios ? 'Insumos da plantonista' : 'Negociado' + (s.negociacao === 'valor' ? ' (valor)' : '');
@@ -594,13 +595,13 @@ function cardPrest(key, g) {
   const p = D.P[g.pid], l = servs().filter(s => s.periodo === key && s.prestadorId === g.pid);
   const isTh = p?.tipo === 'thvet';
   const res = porResumo(l);
-  const ordem = isTh ? ['radiologia', 'ultrassom', 'ortopedia', 'exame', 'outro'] : ['anestesia', 'consulta', 'procedimento', 'vacinacao', 'internacao', 'encaminhado', 'exame', 'outro'];
+  const ordem = isTh ? ['radiologia', 'ultrassom', 'ortopedia', 'exame', 'outro'] : ['diaria', 'anestesia', 'consulta', 'procedimento', 'vacinacao', 'internacao', 'encaminhado', 'exame', 'outro'];
   const porCat = {};
   for (const s of l) { (porCat[s.categoriaNome] = porCat[s.categoriaNome] || { n: 0, v: 0 }); porCat[s.categoriaNome].n++; porCat[s.categoriaNome].v += s.repasse; }
   return `<article class="pcard">
     <header><div><small>${TIPO[p?.tipo] || 'Prestador'}</small><b>${esc(pName(g.pid))}</b></div>${sitBadge(g.sit)}</header>
     <div class="body">
-      <div class="counts">${ordem.filter(k => res[k] || k !== 'outro').map(k => `<span>${RESUMO[k]}: ${isTh ? R(res[k]?.v || 0) : (res[k]?.n || 0)}</span>`).join('')}</div>
+      <div class="counts">${ordem.filter(k => res[k] || (!['outro', 'exame', 'diaria'].includes(k) && p?.tipo !== 'recepcao')).map(k => `<span>${RESUMO[k]}: ${isTh ? R(res[k]?.v || 0) : (res[k]?.n || 0)}</span>`).join('')}</div>
       <table><thead><tr><th>Categoria</th><th class="n">Qtd</th><th class="n">Repasse</th></tr></thead><tbody>${Object.entries(porCat).map(([n, x]) => `<tr><td>${esc(n)}</td><td class="n">${x.n}</td><td class="n">${R(x.v)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">Sem serviços neste período.</td></tr>'}</tbody></table>
       <div class="money"><div><span>Total de repasses</span><b>${R(g.devido)}</b></div><div><span>Pago</span><b style="color:var(--ok)">${R(g.pago)}</b></div><div><span>Saldo</span><b style="color:${g.saldo > 0 ? 'var(--wr)' : 'inherit'}">${R(g.saldo)}</b></div></div>
     </div>
@@ -732,8 +733,8 @@ function relatorio() {
     }
     default: {
       const g = agrupa(base, s => s.data.slice(0, 7));
-      const rows = Object.keys(g).sort().map(k => { const l = g[k], a = alocar(l); return [MES[+k.slice(5) - 1] + '/' + k.slice(0, 4), l.length, sumBy(l, s => s.valor), sumBy(l.filter(s => s.grupo === 'plantonista'), s => s.repasse), sumBy(l.filter(s => s.grupo === 'thvet'), s => s.repasse), sumBy(l, s => s.clinica), a.pago, a.pendente]; });
-      return { titulo: 'Relatório financeiro mensal consolidado', sub, cols: [{ t: 'Mês' }, { t: 'Serviços' }, { t: 'Faturado', ...M$ }, { t: 'Repasse plantonistas', ...M$ }, { t: 'Repasse TH VET', ...M$ }, { t: 'Clínica', ...M$ }, { t: 'Repasses pagos', ...M$ }, { t: 'Repasses pendentes', ...M$ }], rows, foot: ['Total', ...[1, 2, 3, 4, 5, 6, 7].map(i => sumBy(rows, r => r[i]))] };
+      const rows = Object.keys(g).sort().map(k => { const l = g[k], a = alocar(l); return [MES[+k.slice(5) - 1] + '/' + k.slice(0, 4), l.length, sumBy(l, s => s.valor), sumBy(l.filter(s => s.grupo === 'plantonista'), s => s.repasse), sumBy(l.filter(s => s.grupo === 'thvet'), s => s.repasse), sumBy(l.filter(s => s.grupo === 'recepcao'), s => s.repasse), sumBy(l, s => s.clinica), a.pago, a.pendente]; });
+      return { titulo: 'Relatório financeiro mensal consolidado', sub, cols: [{ t: 'Mês' }, { t: 'Serviços' }, { t: 'Faturado', ...M$ }, { t: 'Repasse plantonistas', ...M$ }, { t: 'Repasse TH VET', ...M$ }, { t: 'Recepção volante', ...M$ }, { t: 'Clínica', ...M$ }, { t: 'Repasses pagos', ...M$ }, { t: 'Repasses pendentes', ...M$ }], rows, foot: ['Total', ...[1, 2, 3, 4, 5, 6, 7, 8].map(i => sumBy(rows, r => r[i]))] };
     }
   }
 }
@@ -759,9 +760,9 @@ function rPrestadores() {
 let cfgSig = '';
 function rConfig() {
   $('#cf-banner').innerHTML = isAdmin ? '' : '<div class="banner info">Você pode consultar as configurações. Só o administrador altera regras, datas e formas de pagamento.</div>';
-  const valorRegra = c => c.regra === 'percentual' ? PCT(c.pct) : c.regra === 'anestesia' ? '100% com insumos próprios; senão negociado' : c.regra === 'internacao' ? `${R(c.fixo)} + ${R(c.porAnimal)} por animal` : c.regra === 'desconto' ? `Desconta ${R(c.fixo)} do repasse` : 'Informado em cada lançamento';
-  const tab = g => `<thead><tr><th>${g === 'plantonista' ? 'Plantonistas' : 'TH VET'}</th><th>Regra</th><th>Repasse</th><th></th></tr></thead><tbody>${cats(g).map(c => `<tr><td><b>${esc(c.nome)}</b>${c.ativo === false ? '<small>Inativa</small>' : ''}</td><td>${REGRA[c.regra]}</td><td>${esc(valorRegra(c))}</td><td class="act">${isAdmin ? `<button class="ib" data-act="cedit" data-id="${esc(c.id)}">Editar</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Nenhuma categoria.</td></tr>'}</tbody>`;
-  $('#cf-cat-pl').innerHTML = tab('plantonista'); $('#cf-cat-th').innerHTML = tab('thvet');
+  const valorRegra = c => c.regra === 'percentual' ? PCT(c.pct) : c.regra === 'anestesia' ? '100% com insumos próprios; senão negociado' : c.regra === 'internacao' ? `${R(c.fixo)} + ${R(c.porAnimal)} por animal` : c.regra === 'desconto' ? `Desconta ${R(c.fixo)} do repasse` : c.regra === 'diaria' ? `${R(c.fixo)} por dia trabalhado` : 'Informado em cada lançamento';
+  const tab = g => `<thead><tr><th>${g === 'plantonista' ? 'Plantonistas' : g === 'thvet' ? 'TH VET' : 'Recepção volante'}</th><th>Regra</th><th>Repasse</th><th></th></tr></thead><tbody>${cats(g).map(c => `<tr><td><b>${esc(c.nome)}</b>${c.ativo === false ? '<small>Inativa</small>' : ''}</td><td>${REGRA[c.regra]}</td><td>${esc(valorRegra(c))}</td><td class="act">${isAdmin ? `<button class="ib" data-act="cedit" data-id="${esc(c.id)}">Editar</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Nenhuma categoria.</td></tr>'}</tbody>`;
+  $('#cf-cat-pl').innerHTML = tab('plantonista'); $('#cf-cat-th').innerHTML = tab('thvet'); $('#cf-cat-rc').innerHTML = tab('recepcao');
   const sig = JSON.stringify([CFG.corte, CFG.dia1, CFG.dia2]);
   if (sig !== cfgSig && !$('#cf-corte').matches(':focus,:focus-within') && document.activeElement?.id?.startsWith?.('cf-') !== true) { cfgSig = sig; setv('cf-corte', CFG.corte); setv('cf-dia1', CFG.dia1); setv('cf-dia2', CFG.dia2); }
   $('#cf-datas-txt').textContent = `Hoje: serviços do dia 1 ao dia ${CFG.corte} são pagos no dia ${CFG.dia2} do mesmo mês; do dia ${CFG.corte + 1} ao fim do mês, no dia ${CFG.dia1} do mês seguinte. Serviços já lançados mantêm o período em que entraram.`;
@@ -792,7 +793,94 @@ document.addEventListener('click', async e => {
   if (await w(() => put('config', 'geral', { ...CFG, formas: CFG.formas.filter((_, i) => i !== +b.dataset.delforma) }), 'Forma removida')) log('Removeu forma de pagamento', f);
 });
 
-const PAGES = { dashboard: rDashboard, plantonistas: rPlantonistas, 'th-vet': rTh, acertos: rAcertos, historico: rHistorico, relatorios: rRelatorios, prestadores: rPrestadores, configuracoes: rConfig };
+/* ===================== RECEPÇÃO VOLANTE (dias trabalhados) ===================== */
+let recY = mesAtual().y, recM = mesAtual().m, recPid = '';
+$('#pg-recepcao').innerHTML = `
+<div class="pagehead">
+  <div class="filters" style="margin:0;flex:1"><label>Recepcionista<select id="rc-prest"></select></label></div>
+  <div class="acts w"><button class="btn ghost" data-newprest="recepcao">+ Cadastrar recepcionista</button></div>
+</div>
+<div id="rc-banner"></div>
+<div class="grid rcgrid">
+  <div class="card">
+    <div class="calhead"><button class="ib" id="rc-prev" aria-label="Mês anterior">‹</button><b id="rc-t" style="font-size:17px"></b><button class="ib" id="rc-next" aria-label="Próximo mês">›</button></div>
+    <p class="muted small" style="margin:0 0 10px">Toque no dia em que ela trabalhou. Toque de novo para desmarcar.</p>
+    <div class="bigcal" id="rc-cal"></div>
+    <div class="legend"><span><i style="background:var(--tq)"></i>Dia trabalhado</span><span><i style="background:var(--ok)"></i>Já pago</span><span><i style="background:var(--bd)"></i>Em atraso</span><span><i style="background:var(--line)"></i>Período fechado</span></div>
+  </div>
+  <div class="grid" style="align-content:start">
+    <div class="kpis" id="rc-kpis"></div>
+    <div class="card"><h3>Acertos deste mês</h3><div id="rc-acertos"></div></div>
+    <div class="card"><h3>Dias trabalhados no mês</h3><ul class="plist" id="rc-lista"></ul></div>
+  </div>
+</div>`;
+$('#rc-prev').onclick = () => { recM--; if (recM < 1) { recM = 12; recY--; } render(); };
+$('#rc-next').onclick = () => { recM++; if (recM > 12) { recM = 1; recY++; } render(); };
+$('#rc-prest').addEventListener('input', () => { recPid = val('rc-prest'); render(); });
+const idDia = (pid, data) => `rec-${pid}-${data}`;
+const catDiaria = () => cats('recepcao').find(c => c.regra === 'diaria' && c.ativo !== false);
+
+function rRecepcao() {
+  const ps = prests('recepcao');
+  if (!recPid || !D.P[recPid]) recPid = (ps.find(p => p.ativo !== false) || ps[0])?.id || '';
+  opts('#rc-prest', ps.map(p => [p.id, p.nome + (p.ativo === false ? ' (inativa)' : '')]));
+  setv('rc-prest', recPid);
+  const cat = catDiaria();
+  $('#rc-banner').innerHTML = !ps.length ? `<div class="banner">Cadastre a recepcionista volante para começar. <button class="btn sm" data-newprest="recepcao">Cadastrar recepcionista</button></div>`
+    : !cat ? '<div class="banner">A categoria "Diária de recepção" não está ativa. O administrador ativa em Configurações.</div>' : '';
+  $('#rc-t').textContent = `${MES[recM - 1]} de ${recY}`;
+  const dias = {};
+  for (const s of servs()) if (s.prestadorId === recPid && s.regra === 'diaria') dias[s.data] = s;
+  const first = new Date(recY, recM - 1, 1), start = first.getDay(), ult = Core.ultimoDia(recY, recM), hj = hoje();
+  let h = ['dom.', 'seg.', 'ter.', 'qua.', 'qui.', 'sex.', 'sáb.'].map((x, i) => `<div class="h ${i === 0 || i === 6 ? 'fds' : ''}">${x}</div>`).join('');
+  for (let i = 0; i < start; i++) h += '<div class="d o"></div>';
+  for (let d = 1; d <= ult; d++) {
+    const k = Core.iso(recY, recM, d), s = dias[k], fut = k > hj, per = s ? s.periodo : Core.periodoDaData(k, CFG).key, tr = fechado(per);
+    const sit = s ? grupo_(s).sit : '';
+    const cls = ['d', s ? 'on' : '', s && sit ? 's-' + sit : '', fut ? 'fut' : '', tr ? 'tr' : '', k === hj ? 't' : '', (new Date(recY, recM - 1, d).getDay() % 6 === 0) ? 'fds' : ''].join(' ');
+    const dis = fut || tr || !recPid || !cat || !canW;
+    h += `<button type="button" class="${cls}" data-dia="${k}" ${dis && !s ? 'disabled' : ''} aria-pressed="${!!s}" aria-label="${d} de ${MES[recM - 1]}${s ? ', trabalhado, ' + R(s.repasse) : ''}"><span>${d}</span>${s ? `<small>${R(s.repasse)}</small>` : ''}</button>`;
+  }
+  $('#rc-cal').innerHTML = h;
+  const doMes = Object.values(dias).filter(s => s.data.startsWith(`${recY}-${pad(recM)}`)).sort((a, b) => a.data.localeCompare(b.data));
+  const pp = alocar(doMes);
+  $('#rc-kpis').innerHTML = [['Dias trabalhados', doMes.length, 'tq'], ['Total do mês', R(pp.previsto), ''], ['Já pago', R(pp.pago), 'ok'], ['Falta pagar', R(pp.pendente), pp.pendente > 0 ? 'wr' : '']].map(([t, v, c]) => `<div class="kpi ${c}"><span>${t}</span><b>${v}</b></div>`).join('');
+  $('#rc-acertos').innerHTML = recPid ? Core.periodosDoMes(recY, recM, CFG).map(p => {
+    const l = doMes.filter(s => s.periodo === p.key), g = grupo(p.key, recPid);
+    return `<div class="rcac"><div><b>Acerto de ${fd(p.key)}</b><small>${perTxt(p)} · ${l.length} dia(s)</small></div><div style="text-align:right"><b>${R(sumBy(l, s => s.repasse))}</b><div>${g.devido || g.pago ? sitBadge(g.sit) : '<span class="bd neutro">Sem dias</span>'}</div></div>${canW && g.saldo > 0 ? `<button class="btn sm primary" data-act="pagar" data-key="${p.key}" data-id="${esc(recPid)}">Registrar pagamento</button>` : ''}</div>`;
+  }).join('') : '<p class="muted">Nenhuma recepcionista cadastrada.</p>';
+  $('#rc-lista').innerHTML = doMes.length ? doMes.map(s => `<li><span>${fd(s.data)} · ${['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][new Date(s.data + 'T12:00').getDay()]}</span><b>${R(s.repasse)}</b></li>`).join('') : '<li class="muted">Nenhum dia marcado neste mês.</li>';
+}
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-dia]'); if (!b || route !== 'recepcao') return;
+  const data = b.dataset.dia, pid = recPid, s = servs().find(x => x.prestadorId === pid && x.regra === 'diaria' && x.data === data);
+  if (!canW) return toast('Seu acesso é somente leitura.', true);
+  if (s) {
+    if (fechado(s.periodo)) return toast('Este dia está num período fechado. O administrador precisa reabrir o acerto.', true);
+    const g = grupo_(s);
+    const aviso = g.pago > 0 ? ` Já existe pagamento registrado neste acerto (${R(g.pago)}); o saldo será recalculado.` : '';
+    const r = await confirmar('Desmarcar dia', `Desmarcar ${fd(data)} de ${pName(pid)}? Sai ${R(s.repasse)} do valor a pagar.${aviso}`, { ok: 'Desmarcar', perigo: true });
+    if (!r.ok) return;
+    if (await w(() => rm('servicos', s.id), 'Dia desmarcado')) log('Desmarcou dia de recepção', `${pName(pid)} · ${fd(data)} · ${R(s.repasse)}`, s.id);
+    return;
+  }
+  const cat = catDiaria();
+  if (!pid) return toast('Cadastre ou escolha a recepcionista.', true);
+  if (!cat) return toast('A categoria "Diária de recepção" não está ativa.', true);
+  if (data > hoje()) return toast('Só dá para marcar dias que já aconteceram.', true);
+  const p = Core.periodoDaData(data, CFG);
+  if (fechado(p.key)) return toast('Este dia está num período fechado. O administrador precisa reabrir o acerto.', true);
+  const agora = Date.now();
+  const o = { data, prestadorId: pid, grupo: 'recepcao', categoriaId: cat.id, categoriaNome: cat.nome, regra: 'diaria', resumo: 'diaria', paciente: '—', descricao: 'Dia trabalhado na recepção',
+    valor: null, percentual: null, repasse: cat.fixo, clinica: null, regraPadrao: { pct: null, fixo: cat.fixo, porAnimal: null }, obs: '',
+    periodo: p.key, perDe: p.de, perAte: p.ate, perTipo: p.tipo, createdAt: agora, createdBy: me, updatedAt: agora, updatedBy: me };
+  if (p.key < hoje()) o.retroativo = true;
+  const id = idDia(pid, data);
+  if (await w(() => put('servicos', id, o), `${fd(data)} marcado: ${R(cat.fixo)}`)) log('Marcou dia de recepção', `${pName(pid)} · ${fd(data)} · ${R(cat.fixo)}${o.retroativo ? ' · lançamento retroativo' : ''}`, id);
+});
+
+const PAGES = { dashboard: rDashboard, plantonistas: rPlantonistas, 'th-vet': rTh, recepcao: rRecepcao, acertos: rAcertos, historico: rHistorico, relatorios: rRelatorios, prestadores: rPrestadores, configuracoes: rConfig };
 
 /* ===================== FORMULÁRIO: ATENDIMENTO DAS PLANTONISTAS (vários serviços) ===================== */
 let svOld = null, svOlds = [], svSeq = 0;
@@ -1171,7 +1259,7 @@ function novaCat(c) {
   $('#ct-grupo').disabled = $('#ct-regra').disabled = !!c && servs().some(s => s.categoriaId === c.id);
   $('#ct-err').textContent = ''; ctShow(); abrir('mCat');
 }
-function ctShow() { const r = val('ct-regra'); $('#ct-pct-row').hidden = r !== 'percentual'; $('#ct-fixo-row').hidden = r !== 'internacao' && r !== 'desconto'; $('#ct-ani-row').hidden = r !== 'internacao'; $('#ct-fixo-lbl').textContent = r === 'desconto' ? 'Valor padrão do exame a descontar (R$)' : 'Valor fixo (R$)'; }
+function ctShow() { const r = val('ct-regra'); $('#ct-pct-row').hidden = r !== 'percentual'; $('#ct-fixo-row').hidden = !['internacao', 'desconto', 'diaria'].includes(r); $('#ct-ani-row').hidden = r !== 'internacao'; $('#ct-fixo-lbl').textContent = r === 'desconto' ? 'Valor padrão do exame a descontar (R$)' : r === 'diaria' ? 'Valor por dia trabalhado (R$)' : 'Valor fixo (R$)'; }
 $('#ct-regra').addEventListener('input', ctShow);
 $('#ct-form').addEventListener('submit', async e => {
   e.preventDefault();
@@ -1180,13 +1268,14 @@ $('#ct-form').addEventListener('submit', async e => {
   const pct = Core.toPct(val('ct-pct')), fixo = Core.toCent(val('ct-fixo')), ani = Core.toCent(val('ct-ani'));
   if (r === 'percentual' && (pct == null || pct < 0 || pct > 100)) return err('Porcentagem de 0 a 100.');
   if (r === 'internacao' && (fixo == null || ani == null || fixo < 0 || ani < 0)) return err('Informe o valor fixo e o adicional por animal.');
+  if (r === 'diaria' && !(fixo > 0)) return err('Informe o valor por dia trabalhado.');
   if (r === 'desconto' && !(fixo > 0)) return err('Informe o valor padrão do exame (pode ser mudado em cada lançamento).');
   const grupo = val('ct-grupo');
   const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
   const igual = Object.values(D.C).find(c => c.id !== id && c.grupo === grupo && norm(c.nome) === norm(nome));
   if (igual) return err(`Já existe a categoria "${igual.nome}" neste módulo${igual.ativo === false ? ' (inativa: edite e ative em vez de criar outra)' : ''}.`);
   if (grupo === 'thvet' && r !== 'manual' && r !== 'desconto' && !old) { const q = await confirmar('Regra da TH VET', 'O prompt pede repasse informado à mão para a TH VET. Usar outra regra mesmo assim?', { ok: 'Usar mesmo assim' }); if (!q.ok) return; }
-  const o = { ...(old ? clean(old) : { ordem: 50 }), nome, grupo, regra: r, pct: r === 'percentual' ? pct : r === 'anestesia' ? 100 : null, fixo: r === 'internacao' || r === 'desconto' ? fixo : null, porAnimal: r === 'internacao' ? ani : null, resumo: val('ct-resumo'), ativo: val('ct-ativo') === '1', updatedAt: Date.now() };
+  const o = { ...(old ? clean(old) : { ordem: 50 }), nome, grupo, regra: r, pct: r === 'percentual' ? pct : r === 'anestesia' ? 100 : null, fixo: ['internacao', 'desconto', 'diaria'].includes(r) ? fixo : null, porAnimal: r === 'internacao' ? ani : null, resumo: val('ct-resumo'), ativo: val('ct-ativo') === '1', updatedAt: Date.now() };
   const cid = id || nid();
   const antes = old ? `${old.pct ?? ''} ${old.fixo ?? ''} ${old.porAnimal ?? ''}` : '';
   if (await w(() => put('categorias', cid, o), 'Categoria salva')) { log(old ? 'Alterou regra de categoria' : 'Criou categoria', `${nome} · ${REGRA[r]}${r === 'percentual' ? ' ' + PCT(pct) : ''}${r === 'internacao' ? ` ${R(fixo)} + ${R(ani)}/animal` : ''}${old ? ` (antes: ${antes.trim() || '—'})` : ''}`, cid); fechar('mCat'); }
