@@ -1,5 +1,5 @@
 /* Guarda as telas do aplicativo para abrir rápido. Os dados sempre vêm do servidor. */
-const VERSAO = 'melhor-amigo-v8';
+const VERSAO = 'melhor-amigo-v9';
 const BASE = ['./', 'index.html', 'app.js', 'core.js', 'db.js', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSAO).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSAO).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

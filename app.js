@@ -76,13 +76,27 @@ function grupo(key, pid) {
 }
 // Parte paga de uma lista de serviços, distribuindo o que foi pago em cada acerto na proporção dos valores.
 function alocar(l) {
+  // Cada prestador, em cada acerto, é uma conta separada: se a conta de um fica negativa
+  // (exames descontados maiores que o repasse), isso vira "a receber" e não abate a dos outros.
   const g = {};
   for (const s of l) { const k = s.periodo + '|' + s.prestadorId; g[k] = (g[k] || 0) + (s.repasse || 0); }
-  let pago = 0; const m = M();
-  for (const k in g) { const dev = m.dev[k] || 0, pg = m.pag[k] || 0; pago += dev > 0 ? Math.round(g[k] * Math.min(1, pg / dev)) : 0; }
-  const prev = sumBy(l, s => s.repasse);
-  return { previsto: prev, pago, pendente: prev - pago };
+  let previsto = 0, pago = 0, pendente = 0, receber = 0; const m = M();
+  for (const k in g) {
+    const v = g[k];
+    if (v < 0) { receber += -v; continue; }
+    const dev = m.dev[k] || 0, pg = m.pag[k] || 0;
+    const p = dev > 0 ? Math.round(v * Math.min(1, pg / dev)) : 0;
+    previsto += v; pago += p; pendente += Math.max(0, v - p);
+  }
+  return { previsto, pago, pendente, receber };
 }
+// Soma contas de prestadores (devido/pago) sem deixar uma negativa abater as outras
+function somaContas(gs) {
+  let devido = 0, pago = 0, falta = 0, receber = 0;
+  for (const g of gs) { if (g.devido < 0) receber += -g.devido; else devido += g.devido; pago += g.pago; falta += Math.max(0, g.devido - g.pago); }
+  return { devido, pago, falta, receber };
+}
+const porGrupo = (l, gr) => alocar(l.filter(s => s.grupo === gr));
 function pagoPorServico(l) { // para gráficos por prestador
   const out = {}; const by = {};
   for (const s of l) (by[s.prestadorId] = by[s.prestadorId] || []).push(s);
@@ -409,7 +423,7 @@ function rDashboard() {
     ['Serviços realizados', R(sumBy(l, s => s.valor)), 'tq', `Valor cobrado · ${perTxtF}`],
     ['Repasses previstos', R(a.previsto), '', 'Total a repassar'],
     ['Repasses já pagos', R(a.pago), 'ok', ''],
-    ['Repasses pendentes', R(a.pendente), a.pendente > 0 ? 'wr' : '', ''],
+    ['Repasses pendentes', R(a.pendente), a.pendente > 0 ? 'wr' : '', a.receber ? `A receber de prestadores: ${R(a.receber)}` : ''],
     ['Devido às plantonistas', R(pend(l.filter(s => s.grupo === 'plantonista'))), '', 'Pendente'],
     ['Devido à TH VET', R(pend(l.filter(s => s.grupo === 'thvet'))), '', 'Pendente'],
     ['Ficou para a clínica', R(sumBy(l, s => s.clinica)), 'ok', ''],
@@ -565,7 +579,7 @@ function rAcertos() {
   }
   $('#cal').innerHTML = h;
   // resumo
-  const dev = sumBy(gs, g => g.devido), pago = sumBy(gs, g => g.pago);
+  const sc = somaContas(gs), dev = sc.devido, pago = sc.pago;
   const dias = Math.round((new Date(acKey + 'T12:00') - new Date(hoje() + 'T12:00')) / 864e5);
   const rodando = hoje() <= p.ate;
   $('#ac-sum').innerHTML = `
@@ -575,7 +589,7 @@ function rAcertos() {
       <div class="acts"><button class="ib" data-ac="${Core.acertoAnterior(p, CFG).key}" aria-label="Acerto anterior">‹ Anterior</button><button class="ib" data-ac="${Core.acertoSeguinte(p, CFG).key}" aria-label="Próximo acerto">Seguinte ›</button></div>
     </div>
     <div class="kpis" style="margin:14px 0">
-      <div class="kpi ${dev - pago > 0 ? 'wr' : ''}"><span>Saldo pendente</span><b>${R(Math.max(0, dev - pago))}</b></div>
+      <div class="kpi ${sc.falta > 0 ? 'wr' : ''}"><span>Saldo pendente</span><b>${R(sc.falta)}</b>${sc.receber ? `<small>A receber de prestadores: ${R(sc.receber)}</small>` : ''}</div>
       <div class="kpi tq"><span>Devido</span><b>${R(dev)}</b></div>
       <div class="kpi ok"><span>Pago</span><b>${R(pago)}</b></div>
       <div class="kpi"><span>Prestadores</span><b style="font-size:15px;line-height:1.3">${gs.map(g => esc(pName(g.pid))).join(', ') || '—'}</b></div>
@@ -599,8 +613,8 @@ function rAcertos() {
   // histórico de fechamentos
   const keys = [...M().keys].sort().reverse();
   $('#ac-hist').innerHTML = `<thead><tr><th>Acerto</th><th>Tipo</th><th>Período</th><th>Prestadores</th><th class="n">Saldo</th><th class="n">Devido</th><th class="n">Pago</th><th>Fechamento</th><th></th></tr></thead><tbody>${keys.length ? keys.map(k => {
-    const g = gruposDo(k), pp = periodo(k), d = sumBy(g, x => x.devido), pg = sumBy(g, x => x.pago);
-    return `<tr><td><b>${fd(k)}</b></td><td>${tipoAc(pp)}</td><td>${perTxt(pp)}</td><td><ul class="pnomes">${g.map(x => `<li><span>${esc(pName(x.pid))}</span><span class="muted">${x.saldo > 0 ? 'falta ' + R(x.saldo) : x.saldo < 0 ? (x.devido < 0 ? 'deve ' + R(-x.saldo) : 'pago a mais ' + R(-x.saldo)) : 'quitado'}</span></li>`).join('')}</ul></td><td class="n"><b>${R(d - pg)}</b></td><td class="n">${R(d)}</td><td class="n">${R(pg)}</td><td>${fechado(k) ? '<span class="bd fechado">Fechado</span>' : '<span class="bd neutro">Aberto</span>'} ${sitAcerto(k) ? sitBadge(sitAcerto(k)) : ''}</td><td class="act"><button class="ib" data-ac="${k}">Abrir</button></td></tr>`;
+    const g = gruposDo(k), pp = periodo(k), sc = somaContas(g), d = sc.devido, pg = sc.pago;
+    return `<tr><td><b>${fd(k)}</b></td><td>${tipoAc(pp)}</td><td>${perTxt(pp)}</td><td><ul class="pnomes">${g.map(x => `<li><span>${esc(pName(x.pid))}</span><span class="muted">${x.saldo > 0 ? 'falta ' + R(x.saldo) : x.saldo < 0 ? (x.devido < 0 ? 'deve ' + R(-x.saldo) : 'pago a mais ' + R(-x.saldo)) : 'quitado'}</span></li>`).join('')}</ul></td><td class="n"><b>${R(sc.falta)}</b>${sc.receber ? `<small>a receber ${R(sc.receber)}</small>` : ''}</td><td class="n">${R(d)}</td><td class="n">${R(pg)}</td><td>${fechado(k) ? '<span class="bd fechado">Fechado</span>' : '<span class="bd neutro">Aberto</span>'} ${sitAcerto(k) ? sitBadge(sitAcerto(k)) : ''}</td><td class="act"><button class="ib" data-ac="${k}">Abrir</button></td></tr>`;
   }).join('') : '<tr><td colspan="9" class="empty">Nenhum fechamento ainda.</td></tr>'}</tbody>`;
 }
 function porResumo(l) {
@@ -734,8 +748,8 @@ function relatorio() {
     }
     case 'fech': {
       const by = {}; for (const g of gruposNoIntervalo(de, ate, pid)) (by[g.key] = by[g.key] || []).push(g);
-      const rows = Object.entries(by).map(([k, l]) => [fd(k), tipoAc(periodo(k)), perTxt(periodo(k)), l.map(g => pName(g.pid)).join(', '), sumBy(l, g => g.saldo), sumBy(l, g => g.devido), sumBy(l, g => g.pago), fechado(k) ? 'Fechado' : 'Aberto']);
-      return { titulo: 'Fechamentos quinzenais', sub, cols: [{ t: 'Acerto' }, { t: 'Tipo' }, { t: 'Período' }, { t: 'Prestadores' }, { t: 'Saldo', ...M$ }, { t: 'Devido', ...M$ }, { t: 'Pago', ...M$ }, { t: 'Fechamento' }], rows, foot: ['Total', '', '', '', sumBy(rows, r => r[4]), sumBy(rows, r => r[5]), sumBy(rows, r => r[6]), ''] };
+      const rows = Object.entries(by).map(([k, l]) => { const sc = somaContas(l); return [fd(k), tipoAc(periodo(k)), perTxt(periodo(k)), l.map(g => pName(g.pid)).join(', '), sc.falta, sc.devido, sc.pago, sc.receber, fechado(k) ? 'Fechado' : 'Aberto']; });
+      return { titulo: 'Fechamentos quinzenais', sub, cols: [{ t: 'Acerto' }, { t: 'Tipo' }, { t: 'Período' }, { t: 'Prestadores' }, { t: 'Saldo', ...M$ }, { t: 'Devido', ...M$ }, { t: 'Pago', ...M$ }, { t: 'A receber de prestadores', ...M$ }, { t: 'Fechamento' }], rows, foot: ['Total', '', '', '', sumBy(rows, r => r[4]), sumBy(rows, r => r[5]), sumBy(rows, r => r[6]), sumBy(rows, r => r[7]), ''] };
     }
     case 'fat': {
       const g = agrupa(base, s => s.categoriaId);
@@ -750,8 +764,8 @@ function relatorio() {
     }
     default: {
       const g = agrupa(base, s => s.data.slice(0, 7));
-      const rows = Object.keys(g).sort().map(k => { const l = g[k], a = alocar(l); return [MES[+k.slice(5) - 1] + '/' + k.slice(0, 4), l.length, sumBy(l, s => s.valor), sumBy(l.filter(s => s.grupo === 'plantonista'), s => s.repasse), sumBy(l.filter(s => s.grupo === 'thvet'), s => s.repasse), sumBy(l.filter(s => s.grupo === 'recepcao'), s => s.repasse), sumBy(l, s => s.clinica), a.pago, a.pendente]; });
-      return { titulo: 'Relatório financeiro mensal consolidado', sub, cols: [{ t: 'Mês' }, { t: 'Serviços' }, { t: 'Faturado', ...M$ }, { t: 'Repasse plantonistas', ...M$ }, { t: 'Repasse TH VET', ...M$ }, { t: 'Recepção volante', ...M$ }, { t: 'Clínica', ...M$ }, { t: 'Repasses pagos', ...M$ }, { t: 'Repasses pendentes', ...M$ }], rows, foot: ['Total', ...[1, 2, 3, 4, 5, 6, 7, 8].map(i => sumBy(rows, r => r[i]))] };
+      const rows = Object.keys(g).sort().map(k => { const l = g[k], a = alocar(l); return [MES[+k.slice(5) - 1] + '/' + k.slice(0, 4), l.length, sumBy(l, s => s.valor), porGrupo(l, 'plantonista').previsto, porGrupo(l, 'thvet').previsto, porGrupo(l, 'recepcao').previsto, a.pago, a.pendente, a.receber, sumBy(l, s => s.clinica)]; });
+      return { titulo: 'Relatório financeiro mensal consolidado', sub: sub + ' · Cada prestador é calculado separado em cada acerto: quando os exames descontados de um passam do repasse dele, a diferença vai para "A receber de prestadores" e não diminui o que é devido aos outros.', cols: [{ t: 'Mês' }, { t: 'Serviços' }, { t: 'Faturado', ...M$ }, { t: 'Repasse plantonistas', ...M$ }, { t: 'Repasse TH VET', ...M$ }, { t: 'Recepção volante', ...M$ }, { t: 'Repasses pagos', ...M$ }, { t: 'Falta pagar', ...M$ }, { t: 'A receber de prestadores', ...M$ }, { t: 'Clínica', ...M$ }], rows, foot: ['Total', ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => sumBy(rows, r => r[i]))] };
     }
   }
 }
@@ -1445,7 +1459,7 @@ async function pdfAcerto(key) {
   await comCuidado(async () => {
     const gs = gruposDo(key);
     const doc = await novoPdf('Acerto de ' + fd(key), `Período de referência: ${perTxt(periodo(key))} · ${tipoAc(periodo(key))} · ${fechado(key) ? 'Período fechado' : 'Período aberto'}`);
-    tbl(doc, ['Prestador', 'Tipo', 'Devido', 'Pago', 'Saldo', 'Situação'], gs.map(g => [pName(g.pid), TIPO[D.P[g.pid]?.tipo] || '', R(g.devido), R(g.pago), R(g.saldo), Core.SITUACAO[g.sit] || '']), ['Total', '', R(sumBy(gs, g => g.devido)), R(sumBy(gs, g => g.pago)), R(sumBy(gs, g => g.saldo)), ''], 46, [2, 3, 4]);
+    tbl(doc, ['Prestador', 'Tipo', 'Devido', 'Pago', 'Saldo', 'Situação'], gs.map(g => [pName(g.pid), TIPO[D.P[g.pid]?.tipo] || '', R(g.devido), R(g.pago), R(g.saldo), Core.SITUACAO[g.sit] || '']), ['Total', '', R(somaContas(gs).devido), R(somaContas(gs).pago), R(somaContas(gs).falta), ''], 46, [2, 3, 4]);
     let y = lastY(doc) + 10;
     for (const g of gs) { if (y > 230) { doc.addPage(); y = 20; } y = await pdfDemonstrativoDoc(doc, key, g.pid, y); }
     await baixar(`Acerto ${key}.pdf`, doc.output('blob'));
