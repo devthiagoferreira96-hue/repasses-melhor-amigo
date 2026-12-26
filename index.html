@@ -248,6 +248,16 @@ td.act{white-space:nowrap;text-align:right}
 .bigcal .d:disabled{opacity:.35;cursor:not-allowed}.bigcal .d.tr:not(.on){background:var(--line)}
 @media(max-width:600px){.bigcal{gap:3px}.bigcal .d{min-height:50px;font-size:14px}.bigcal .d small{font-size:9px}}
 .rcac{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.rcac:last-child{border-bottom:0}.rcac small{display:block;color:var(--mut);font-size:12px}
+.thres{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1.15fr);gap:10px;align-items:stretch}
+.thbox{background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--sh);display:grid;gap:2px}
+.thbox span{font-size:13px;font-weight:800;color:var(--mut)}.thbox b{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--wr)}.thbox small{font-size:12px;color:var(--mut)}
+.thbox.rec b{color:var(--ok)}.thbox.tot{background:var(--tq);border-color:var(--tq)}.thbox.tot span,.thbox.tot small,.thbox.tot b{color:#fff}.thbox.tot.neg{background:var(--ok);border-color:var(--ok)}
+.thop{display:grid;place-items:center;font-size:26px;font-weight:800;color:var(--mut)}
+.thsub{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;font-size:14px;color:var(--mut)}.thsub b{color:var(--ink)}
+.thsub.tipos span{background:var(--lb);border-radius:8px;padding:3px 10px;color:var(--tqd)}
+.okc{color:var(--ok)}
+.pnomes{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:13px;min-width:250px}.pnomes li{display:flex;justify-content:space-between;gap:12px}.pnomes li span{white-space:nowrap}
+@media(max-width:900px){.thres{grid-template-columns:minmax(0,1fr)}.thop{display:none}}
 .log li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
 @media(max-width:640px){.actop{grid-template-columns:minmax(0,340px) minmax(0,1fr);align-items:start}@media(max-width:900px){.actop{grid-template-columns:minmax(0,1fr)}}
 .log li{grid-template-columns:minmax(0,1fr)}}
@@ -370,7 +380,7 @@ body.modal-open{overflow:hidden}
   <header class="mh"><h2>Registrar pagamento</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></header>
   <div class="mb">
     <input type="hidden" id="pg-pid"><input type="hidden" id="pg-key">
-    <div class="money" style="margin-bottom:14px"><div><span>Valor devido</span><b id="pg-dev"></b></div><div><span>Já pago</span><b id="pg-ja"></b></div><div><span>Saldo pendente</span><b id="pg-saldo"></b></div></div>
+    <div class="money" style="margin-bottom:14px"><div><span>Saldo pendente</span><b id="pg-saldo"></b></div><div><span>Valor devido</span><b id="pg-dev"></b></div><div><span>Já pago</span><b id="pg-ja"></b></div></div>
     <div class="fg">
       <label class="full">Nome do prestador<input id="pg-nome" readonly></label>
       <label class="full">Período de referência<input id="pg-per" readonly></label>

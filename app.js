@@ -189,7 +189,7 @@ $('#pg-th-vet').innerHTML = `
   <div class="acts w"><button class="btn primary big" data-newth>+ ADICIONAR PROCEDIMENTO</button></div>
 </div>
 <div id="th-banner"></div>
-<div class="kpis" id="th-kpis" style="margin-bottom:16px"></div>
+<div id="th-resumo" style="margin-bottom:16px"></div>
 <div class="filters">
   <label>De<input type="date" id="th-de"></label><label>Até<input type="date" id="th-ate"></label>
   <label>Serviço<select id="th-fcat"></select></label>
@@ -501,11 +501,28 @@ function rTh() {
   $('#th-banner').innerHTML = th.length ? '' : `<div class="banner">Cadastre a TH VET como prestador para lançar procedimentos. <button class="btn sm" data-newprest="thvet">Cadastrar TH VET</button></div>`;
   opts('#th-fcat', cats('thvet').map(c => [c.id, c.nome]), 'Todos');
   const l = filtrar({ grupo: 'thvet', de: val('th-de'), ate: val('th-ate'), cat: val('th-fcat'), st: val('th-st'), q: val('th-q') });
-  const porRes = r => sumBy(l.filter(s => s.resumo === r), s => s.valor);
-  $('#th-kpis').innerHTML = [['Total de radiologia', R(porRes('radiologia')), ''], ['Total de ultrassonografia', R(porRes('ultrassom')), ''], ['Total de ortopedia', R(porRes('ortopedia')), ''], ['Total de repasses', R(sumBy(l, s => s.repasse)), 'tq'], ['Ficou para a clínica', R(sumBy(l, s => s.clinica)), 'ok'], ['Procedimentos', l.length, '']].map(([t, v, c]) => `<div class="kpi ${c}"><span>${t}</span><b>${v}</b></div>`).join('');
-  $('#th-tab').innerHTML = `<thead><tr><th>Data</th><th>Paciente</th><th>Serviço</th><th>Procedimento</th><th class="n">Valor total</th><th class="n">Repasse TH VET</th><th class="n">Clínica</th><th>Status</th><th></th></tr></thead>
-  <tbody>${l.length ? l.map(s => `<tr><td>${fd(s.data)}</td><td>${esc(s.paciente)}</td><td>${esc(s.categoriaNome)}${th.length > 1 ? `<small>${esc(pName(s.prestadorId))}</small>` : ''}</td><td>${esc(s.descricao || '—')}${regraTxt(s) ? `<small>${esc(regraTxt(s))}</small>` : ''}</td><td class="n">${s.regra === 'desconto' ? '—' : R(s.valor)}</td><td class="n"><b>${RN(s.repasse)}</b></td><td class="n">${R(s.clinica)}</td><td>${sitBadge(grupo_(s).sit)}</td><td class="act">${acoesServ(s)}</td></tr>`).join('') : `<tr><td colspan="9" class="empty">Nenhum procedimento neste filtro.</td></tr>`}</tbody>
-  <tfoot><tr><td colspan="4">Total de procedimentos: ${l.length}</td><td class="n">${R(sumBy(l, s => s.valor))}</td><td class="n">${R(sumBy(l, s => s.repasse))}</td><td class="n">${R(sumBy(l, s => s.clinica))}</td><td colspan="2"></td></tr></tfoot>`;
+  const pagar = sumBy(l.filter(s => s.repasse > 0), s => s.repasse);
+  const receber = -sumBy(l.filter(s => s.repasse < 0), s => s.repasse);
+  const liq = pagar - receber, a = alocar(l), falta = liq - a.pago;
+  const tipos = [['radiologia', 'Radiologia'], ['ultrassom', 'Ultrassonografia'], ['ortopedia', 'Ortopedia'], ['exame', 'Exames rodados na clínica']].map(([k, t]) => {
+    const x = l.filter(s => s.resumo === k);
+    return x.length ? `<span>${t}: <b>${x.length}</b> · ${k === 'exame' ? 'desconto ' + R(-sumBy(x, s => s.repasse)) : 'cobrado ' + R(sumBy(x, s => s.valor))}</span>` : '';
+  }).join('');
+  $('#th-resumo').innerHTML = `
+    <div class="thres">
+      <div class="thbox"><span>A clínica tem a pagar à TH VET</span><b>${R(pagar)}</b><small>Repasse dos procedimentos</small></div>
+      <div class="thop">−</div>
+      <div class="thbox rec"><span>A clínica tem a receber da TH VET</span><b>${R(receber)}</b><small>Exames da TH VET rodados na clínica</small></div>
+      <div class="thop">=</div>
+      <div class="thbox tot ${liq < 0 ? 'neg' : ''}"><span>${liq < 0 ? 'Saldo: a TH VET deve à clínica' : 'Saldo: a clínica paga à TH VET'}</span><b>${R(Math.abs(liq))}</b><small>${liq > 0 ? `Já pago ${R(a.pago)} · falta pagar ${R(Math.max(0, falta))}` : liq < 0 ? 'Desconte no próximo acerto' : 'Nada a acertar'}</small></div>
+    </div>
+    <div class="thsub"><span>Procedimentos: <b>${l.filter(s => s.regra !== 'desconto').length}</b></span><span>Cobrado dos clientes: <b>${R(sumBy(l, s => s.valor))}</b></span><span>Ficou para a clínica: <b>${R(sumBy(l, s => s.clinica))}</b></span></div>
+    ${tipos ? `<div class="thsub tipos">${tipos}</div>` : ''}
+    <p class="muted small" style="margin:8px 0 0">Valores do período e dos filtros escolhidos abaixo.</p>`;
+  const pg_ = s => s.repasse > 0 ? `<b>${R(s.repasse)}</b>` : '—', rc_ = s => s.repasse < 0 ? `<b class="okc">${R(-s.repasse)}</b>` : '—';
+  $('#th-tab').innerHTML = `<thead><tr><th>Data</th><th>Paciente</th><th>Serviço</th><th>Procedimento</th><th class="n">Cobrado do cliente</th><th class="n">A pagar à TH VET</th><th class="n">A receber da TH VET</th><th class="n">Fica para a clínica</th><th>Status</th><th></th></tr></thead>
+  <tbody>${l.length ? l.map(s => `<tr><td>${fd(s.data)}</td><td>${esc(s.paciente)}</td><td>${esc(s.categoriaNome)}${th.length > 1 ? `<small>${esc(pName(s.prestadorId))}</small>` : ''}</td><td>${esc(s.descricao || '—')}${regraTxt(s) && s.regra !== 'desconto' ? `<small>${esc(regraTxt(s))}</small>` : ''}</td><td class="n">${s.regra === 'desconto' ? '—' : R(s.valor)}</td><td class="n">${pg_(s)}</td><td class="n">${rc_(s)}</td><td class="n">${R(s.clinica)}</td><td>${sitBadge(grupo_(s).sit)}</td><td class="act">${acoesServ(s)}</td></tr>`).join('') : `<tr><td colspan="10" class="empty">Nenhum procedimento neste filtro.</td></tr>`}</tbody>
+  <tfoot><tr><td colspan="4">${l.length} lançamento(s)</td><td class="n">${R(sumBy(l, s => s.valor))}</td><td class="n">${R(pagar)}</td><td class="n">${R(receber)}</td><td class="n">${R(sumBy(l, s => s.clinica))}</td><td colspan="2"></td></tr></tfoot>`;
 }
 
 /* ===================== ACERTOS ===================== */
@@ -558,10 +575,10 @@ function rAcertos() {
       <div class="acts"><button class="ib" data-ac="${Core.acertoAnterior(p, CFG).key}" aria-label="Acerto anterior">‹ Anterior</button><button class="ib" data-ac="${Core.acertoSeguinte(p, CFG).key}" aria-label="Próximo acerto">Seguinte ›</button></div>
     </div>
     <div class="kpis" style="margin:14px 0">
-      <div class="kpi"><span>Prestadores</span><b>${gs.length}</b></div>
-      <div class="kpi tq"><span>Total previsto</span><b>${R(dev)}</b></div>
-      <div class="kpi ok"><span>Total já pago</span><b>${R(pago)}</b></div>
-      <div class="kpi ${dev - pago > 0 ? 'wr' : ''}"><span>Total pendente</span><b>${R(Math.max(0, dev - pago))}</b></div>
+      <div class="kpi ${dev - pago > 0 ? 'wr' : ''}"><span>Saldo pendente</span><b>${R(Math.max(0, dev - pago))}</b></div>
+      <div class="kpi tq"><span>Devido</span><b>${R(dev)}</b></div>
+      <div class="kpi ok"><span>Pago</span><b>${R(pago)}</b></div>
+      <div class="kpi"><span>Prestadores</span><b style="font-size:15px;line-height:1.3">${gs.map(g => esc(pName(g.pid))).join(', ') || '—'}</b></div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
       ${F?.status === 'fechado' ? `<span class="bd fechado">Período fechado em ${fdt(F.fechadoEm)}</span>${isAdmin ? '<button class="btn sm" id="ac-reabrir">Reabrir período</button>' : '<small class="muted">Só o administrador reabre.</small>'}` :
@@ -581,9 +598,9 @@ function rAcertos() {
   $('#ac-cards').innerHTML = gs.length ? gs.map(g => cardPrest(acKey, g)).join('') : `<div class="card muted">Nenhum serviço lançado neste período.</div>`;
   // histórico de fechamentos
   const keys = [...M().keys].sort().reverse();
-  $('#ac-hist').innerHTML = `<thead><tr><th>Acerto</th><th>Tipo</th><th>Período</th><th class="n">Prestadores</th><th class="n">Devido</th><th class="n">Pago</th><th class="n">Saldo</th><th>Fechamento</th><th></th></tr></thead><tbody>${keys.length ? keys.map(k => {
+  $('#ac-hist').innerHTML = `<thead><tr><th>Acerto</th><th>Tipo</th><th>Período</th><th>Prestadores</th><th class="n">Saldo</th><th class="n">Devido</th><th class="n">Pago</th><th>Fechamento</th><th></th></tr></thead><tbody>${keys.length ? keys.map(k => {
     const g = gruposDo(k), pp = periodo(k), d = sumBy(g, x => x.devido), pg = sumBy(g, x => x.pago);
-    return `<tr><td><b>${fd(k)}</b></td><td>${tipoAc(pp)}</td><td>${perTxt(pp)}</td><td class="n">${g.length}</td><td class="n">${R(d)}</td><td class="n">${R(pg)}</td><td class="n">${R(d - pg)}</td><td>${fechado(k) ? '<span class="bd fechado">Fechado</span>' : '<span class="bd neutro">Aberto</span>'} ${sitAcerto(k) ? sitBadge(sitAcerto(k)) : ''}</td><td class="act"><button class="ib" data-ac="${k}">Abrir</button></td></tr>`;
+    return `<tr><td><b>${fd(k)}</b></td><td>${tipoAc(pp)}</td><td>${perTxt(pp)}</td><td><ul class="pnomes">${g.map(x => `<li><span>${esc(pName(x.pid))}</span><span class="muted">${x.saldo > 0 ? 'falta ' + R(x.saldo) : x.saldo < 0 ? (x.devido < 0 ? 'deve ' + R(-x.saldo) : 'pago a mais ' + R(-x.saldo)) : 'quitado'}</span></li>`).join('')}</ul></td><td class="n"><b>${R(d - pg)}</b></td><td class="n">${R(d)}</td><td class="n">${R(pg)}</td><td>${fechado(k) ? '<span class="bd fechado">Fechado</span>' : '<span class="bd neutro">Aberto</span>'} ${sitAcerto(k) ? sitBadge(sitAcerto(k)) : ''}</td><td class="act"><button class="ib" data-ac="${k}">Abrir</button></td></tr>`;
   }).join('') : '<tr><td colspan="9" class="empty">Nenhum fechamento ainda.</td></tr>'}</tbody>`;
 }
 function porResumo(l) {
@@ -603,7 +620,7 @@ function cardPrest(key, g) {
     <div class="body">
       <div class="counts">${ordem.filter(k => res[k] || (!['outro', 'exame', 'diaria'].includes(k) && p?.tipo !== 'recepcao')).map(k => `<span>${RESUMO[k]}: ${isTh ? R(res[k]?.v || 0) : (res[k]?.n || 0)}</span>`).join('')}</div>
       <table><thead><tr><th>Categoria</th><th class="n">Qtd</th><th class="n">Repasse</th></tr></thead><tbody>${Object.entries(porCat).map(([n, x]) => `<tr><td>${esc(n)}</td><td class="n">${x.n}</td><td class="n">${R(x.v)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">Sem serviços neste período.</td></tr>'}</tbody></table>
-      <div class="money"><div><span>Total de repasses</span><b>${R(g.devido)}</b></div><div><span>Pago</span><b style="color:var(--ok)">${R(g.pago)}</b></div><div><span>Saldo</span><b style="color:${g.saldo > 0 ? 'var(--wr)' : 'inherit'}">${R(g.saldo)}</b></div></div>
+      <div class="money"><div><span>Saldo</span><b style="color:${g.saldo > 0 ? 'var(--wr)' : 'inherit'}">${R(g.saldo)}</b></div><div><span>Devido</span><b>${R(g.devido)}</b></div><div><span>Pago</span><b style="color:var(--ok)">${R(g.pago)}</b></div></div>
     </div>
     <footer>${canW && g.saldo > 0 ? `<button class="btn primary sm" data-act="pagar" data-key="${key}" data-id="${esc(g.pid)}">REGISTRAR PAGAMENTO</button>` : ''}<button class="btn sm" data-act="acserv" data-key="${key}" data-id="${esc(g.pid)}">Serviços</button><button class="btn sm" data-act="acpags" data-key="${key}" data-id="${esc(g.pid)}">Pagamentos</button><button class="btn sm ghost" data-act="acpdf" data-key="${key}" data-id="${esc(g.pid)}">PDF</button></footer>
   </article>`;
@@ -717,8 +734,8 @@ function relatorio() {
     }
     case 'fech': {
       const by = {}; for (const g of gruposNoIntervalo(de, ate, pid)) (by[g.key] = by[g.key] || []).push(g);
-      const rows = Object.entries(by).map(([k, l]) => [fd(k), tipoAc(periodo(k)), perTxt(periodo(k)), l.length, sumBy(l, g => g.devido), sumBy(l, g => g.pago), sumBy(l, g => g.saldo), fechado(k) ? 'Fechado' : 'Aberto']);
-      return { titulo: 'Fechamentos quinzenais', sub, cols: [{ t: 'Acerto' }, { t: 'Tipo' }, { t: 'Período' }, { t: 'Prestadores' }, { t: 'Devido', ...M$ }, { t: 'Pago', ...M$ }, { t: 'Saldo', ...M$ }, { t: 'Fechamento' }], rows, foot: ['Total', '', '', '', sumBy(rows, r => r[4]), sumBy(rows, r => r[5]), sumBy(rows, r => r[6]), ''] };
+      const rows = Object.entries(by).map(([k, l]) => [fd(k), tipoAc(periodo(k)), perTxt(periodo(k)), l.map(g => pName(g.pid)).join(', '), sumBy(l, g => g.saldo), sumBy(l, g => g.devido), sumBy(l, g => g.pago), fechado(k) ? 'Fechado' : 'Aberto']);
+      return { titulo: 'Fechamentos quinzenais', sub, cols: [{ t: 'Acerto' }, { t: 'Tipo' }, { t: 'Período' }, { t: 'Prestadores' }, { t: 'Saldo', ...M$ }, { t: 'Devido', ...M$ }, { t: 'Pago', ...M$ }, { t: 'Fechamento' }], rows, foot: ['Total', '', '', '', sumBy(rows, r => r[4]), sumBy(rows, r => r[5]), sumBy(rows, r => r[6]), ''] };
     }
     case 'fat': {
       const g = agrupa(base, s => s.categoriaId);
