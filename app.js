@@ -619,7 +619,7 @@ function rAcertos() {
 }
 function porResumo(l) {
   const r = {};
-  for (const s of l) { const k = s.resumo || 'outro'; (r[k] = r[k] || { n: 0, v: 0 }); r[k].n++; r[k].v += s.repasse || 0; }
+  for (const s of l) { const k = s.resumo || 'outro'; (r[k] = r[k] || { n: 0, v: 0 }); r[k].n += s.meia ? 0.5 : 1; r[k].v += s.repasse || 0; }
   return r;
 }
 function cardPrest(key, g) {
@@ -632,7 +632,7 @@ function cardPrest(key, g) {
   return `<article class="pcard">
     <header><div><small>${TIPO[p?.tipo] || 'Prestador'}</small><b>${esc(pName(g.pid))}</b></div>${sitBadge(g.sit)}</header>
     <div class="body">
-      <div class="counts">${ordem.filter(k => res[k] || (!['outro', 'exame', 'diaria'].includes(k) && p?.tipo !== 'recepcao')).map(k => `<span>${RESUMO[k]}: ${isTh ? R(res[k]?.v || 0) : (res[k]?.n || 0)}</span>`).join('')}</div>
+      <div class="counts">${ordem.filter(k => res[k] || (!['outro', 'exame', 'diaria'].includes(k) && p?.tipo !== 'recepcao')).map(k => `<span>${RESUMO[k]}: ${isTh ? R(res[k]?.v || 0) : (res[k]?.n || 0).toLocaleString('pt-BR')}</span>`).join('')}</div>
       <table><thead><tr><th>Categoria</th><th class="n">Qtd</th><th class="n">Repasse</th></tr></thead><tbody>${Object.entries(porCat).map(([n, x]) => `<tr><td>${esc(n)}</td><td class="n">${x.n}</td><td class="n">${R(x.v)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">Sem serviços neste período.</td></tr>'}</tbody></table>
       <div class="money"><div><span>Saldo</span><b style="color:${g.saldo > 0 ? 'var(--wr)' : 'inherit'}">${R(g.saldo)}</b></div><div><span>Devido</span><b>${R(g.devido)}</b></div><div><span>Pago</span><b style="color:var(--ok)">${R(g.pago)}</b></div></div>
     </div>
@@ -835,9 +835,9 @@ $('#pg-recepcao').innerHTML = `
 <div class="grid rcgrid">
   <div class="card">
     <div class="calhead"><button class="ib" id="rc-prev" aria-label="Mês anterior">‹</button><b id="rc-t" style="font-size:17px"></b><button class="ib" id="rc-next" aria-label="Próximo mês">›</button></div>
-    <p class="muted small" style="margin:0 0 10px">Toque no dia em que ela trabalhou. Para desmarcar um dia, o administrador toca nele de novo.</p>
+    <p class="muted small" style="margin:0 0 10px">Toque no dia em que ela trabalhou e escolha diária inteira ou meia diária. Tocar de novo deixa trocar; desmarcar é com o administrador.</p>
     <div class="bigcal" id="rc-cal"></div>
-    <div class="legend"><span><i style="background:var(--tq)"></i>Dia trabalhado</span><span><i style="background:var(--ok)"></i>Já pago</span><span><i style="background:var(--bd)"></i>Em atraso</span><span><i style="background:var(--line)"></i>Período fechado</span></div>
+    <div class="legend"><span><i style="background:var(--tq)"></i>Diária inteira</span><span><i style="background:repeating-linear-gradient(135deg,var(--tq) 0 4px,#7fd3dd 4px 8px)"></i>Meia diária</span><span><i style="background:var(--ok)"></i>Já pago</span><span><i style="background:var(--bd)"></i>Em atraso</span><span><i style="background:var(--line)"></i>Período fechado</span></div>
   </div>
   <div class="grid" style="align-content:start">
     <div class="kpis" id="rc-kpis"></div>
@@ -868,49 +868,73 @@ function rRecepcao() {
   for (let d = 1; d <= ult; d++) {
     const k = Core.iso(recY, recM, d), s = dias[k], fut = k > hj, per = s ? s.periodo : Core.periodoDaData(k, CFG).key, tr = fechado(per);
     const sit = s ? grupo_(s).sit : '';
-    const cls = ['d', s ? 'on' : '', s && sit ? 's-' + sit : '', fut ? 'fut' : '', tr ? 'tr' : '', k === hj ? 't' : '', (new Date(recY, recM - 1, d).getDay() % 6 === 0) ? 'fds' : ''].join(' ');
+    const cls = ['d', s ? 'on' : '', s?.meia ? 'meia' : '', s && sit ? 's-' + sit : '', fut ? 'fut' : '', tr ? 'tr' : '', k === hj ? 't' : '', (new Date(recY, recM - 1, d).getDay() % 6 === 0) ? 'fds' : ''].join(' ');
     const dis = fut || tr || !recPid || !cat || !canW;
-    h += `<button type="button" class="${cls}" data-dia="${k}" ${dis && !s ? 'disabled' : ''} aria-pressed="${!!s}" aria-label="${d} de ${MES[recM - 1]}${s ? ', trabalhado, ' + R(s.repasse) : ''}"><span>${d}</span>${s ? `<small>${R(s.repasse)}</small>` : ''}</button>`;
+    h += `<button type="button" class="${cls}" data-dia="${k}" ${dis && !s ? 'disabled' : ''} aria-pressed="${!!s}" aria-label="${d} de ${MES[recM - 1]}${s ? (s.meia ? ', meia diária, ' : ', diária inteira, ') + R(s.repasse) : ''}"><span>${d}</span>${s ? `<small>${s.meia ? '½ · ' : ''}${R(s.repasse)}</small>` : ''}</button>`;
   }
   $('#rc-cal').innerHTML = h;
   const doMes = Object.values(dias).filter(s => s.data.startsWith(`${recY}-${pad(recM)}`)).sort((a, b) => a.data.localeCompare(b.data));
   const pp = alocar(doMes);
-  $('#rc-kpis').innerHTML = [['Dias trabalhados', doMes.length, 'tq'], ['Total do mês', R(pp.previsto), ''], ['Já pago', R(pp.pago), 'ok'], ['Falta pagar', R(pp.pendente), pp.pendente > 0 ? 'wr' : '']].map(([t, v, c]) => `<div class="kpi ${c}"><span>${t}</span><b>${v}</b></div>`).join('');
+  const meias = doMes.filter(s => s.meia).length, inteiros = doMes.length - meias;
+  $('#rc-kpis').innerHTML = [['Dias trabalhados', meias ? `${inteiros} inteiro${inteiros === 1 ? '' : 's'} + ${meias} meio${meias === 1 ? '' : 's'}` : doMes.length, 'tq'], ['Total do mês', R(pp.previsto), ''], ['Já pago', R(pp.pago), 'ok'], ['Falta pagar', R(pp.pendente), pp.pendente > 0 ? 'wr' : '']].map(([t, v, c]) => `<div class="kpi ${c}"><span>${t}</span><b>${v}</b></div>`).join('');
   $('#rc-acertos').innerHTML = recPid ? Core.periodosDoMes(recY, recM, CFG).map(p => {
     const l = doMes.filter(s => s.periodo === p.key), g = grupo(p.key, recPid);
     return `<div class="rcac"><div><b>Acerto de ${fd(p.key)}</b><small>${perTxt(p)} · ${l.length} dia(s)</small></div><div style="text-align:right"><b>${R(sumBy(l, s => s.repasse))}</b><div>${g.devido || g.pago ? sitBadge(g.sit) : '<span class="bd neutro">Sem dias</span>'}</div></div>${canW && g.saldo > 0 ? `<button class="btn sm primary" data-act="pagar" data-key="${p.key}" data-id="${esc(recPid)}">Registrar pagamento</button>` : ''}</div>`;
   }).join('') : '<p class="muted">Nenhuma recepcionista cadastrada.</p>';
-  $('#rc-lista').innerHTML = doMes.length ? doMes.map(s => `<li><span>${fd(s.data)} · ${['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][new Date(s.data + 'T12:00').getDay()]}</span><b>${R(s.repasse)}</b></li>`).join('') : '<li class="muted">Nenhum dia marcado neste mês.</li>';
+  $('#rc-lista').innerHTML = doMes.length ? doMes.map(s => `<li><span>${fd(s.data)} · ${['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][new Date(s.data + 'T12:00').getDay()]} · ${s.meia ? 'meia diária' : 'diária inteira'}</span><b>${R(s.repasse)}</b></li>`).join('') : '<li class="muted">Nenhum dia marcado neste mês.</li>';
 }
 
-document.addEventListener('click', async e => {
+// Dia no calendário: abre a escolha entre diária inteira e meia diária
+let diaSel = null;
+const valorDia = (fixo, meia) => meia ? Math.round(fixo / 2) : fixo;
+document.addEventListener('click', e => {
   const b = e.target.closest('[data-dia]'); if (!b || route !== 'recepcao') return;
   const data = b.dataset.dia, pid = recPid, s = servs().find(x => x.prestadorId === pid && x.regra === 'diaria' && x.data === data);
   if (!canW) return toast('Seu acesso é somente leitura.', true);
-  if (s) {
-    if (!isAdmin) return toast('Só o administrador pode desmarcar um dia. Peça para ele, se foi marcado por engano.', true);
-    if (fechado(s.periodo)) return toast('Este dia está num período fechado. O administrador precisa reabrir o acerto.', true);
-    const g = grupo_(s);
-    const aviso = g.pago > 0 ? ` Já existe pagamento registrado neste acerto (${R(g.pago)}); o saldo será recalculado.` : '';
-    const r = await confirmar('Desmarcar dia', `Desmarcar ${fd(data)} de ${pName(pid)}? Sai ${R(s.repasse)} do valor a pagar.${aviso}`, { ok: 'Desmarcar', perigo: true });
-    if (!r.ok) return;
-    if (await w(() => rm('servicos', s.id), 'Dia desmarcado')) log('Desmarcou dia de recepção', `${pName(pid)} · ${fd(data)} · ${R(s.repasse)}`, s.id);
-    return;
-  }
-  const cat = catDiaria();
   if (!pid) return toast('Cadastre ou escolha a recepcionista.', true);
-  if (!cat) return toast('A categoria "Diária de recepção" não está ativa.', true);
-  if (data > hoje()) return toast('Só dá para marcar dias que já aconteceram.', true);
-  const p = Core.periodoDaData(data, CFG);
-  if (fechado(p.key)) return toast('Este dia está num período fechado. O administrador precisa reabrir o acerto.', true);
-  const agora = Date.now();
-  const o = { data, prestadorId: pid, grupo: 'recepcao', categoriaId: cat.id, categoriaNome: cat.nome, regra: 'diaria', resumo: 'diaria', paciente: '—', descricao: 'Dia trabalhado na recepção',
-    valor: null, percentual: null, repasse: cat.fixo, clinica: null, regraPadrao: { pct: null, fixo: cat.fixo, porAnimal: null }, obs: '',
-    periodo: p.key, perDe: p.de, perAte: p.ate, perTipo: p.tipo, createdAt: agora, createdBy: me, updatedAt: agora, updatedBy: me };
-  if (p.key < hoje()) o.retroativo = true;
-  const id = idDia(pid, data);
-  if (await w(() => put('servicos', id, o), `${fd(data)} marcado: ${R(cat.fixo)}`)) log('Marcou dia de recepção', `${pName(pid)} · ${fd(data)} · ${R(cat.fixo)}${o.retroativo ? ' · lançamento retroativo' : ''}`, id);
+  const cat = catDiaria();
+  if (!s && !cat) return toast('A categoria "Diária de recepção" não está ativa.', true);
+  if (!s && data > hoje()) return toast('Só dá para marcar dias que já aconteceram.', true);
+  const per = s ? s.periodo : Core.periodoDaData(data, CFG).key;
+  if (fechado(per)) return toast('Este dia está num período fechado. O administrador precisa reabrir o acerto.', true);
+  const fixo = s?.regraPadrao?.fixo ?? cat.fixo;
+  diaSel = { data, pid, s, fixo };
+  $('#dia-t').textContent = `${fd(data)} · ${pName(pid)}`;
+  $('#dia-x').textContent = s ? `Marcado como ${s.meia ? 'meia diária' : 'diária inteira'} (${R(s.repasse)}). Toque na outra opção para trocar.` : 'Quanto ela trabalhou neste dia?';
+  $('#dia-v1').textContent = R(valorDia(fixo, false)); $('#dia-v2').textContent = R(valorDia(fixo, true));
+  $$('.diaop').forEach(o => o.classList.toggle('on', !!s && (o.dataset.tipo === 'meia') === !!s.meia));
+  $('#dia-rm').hidden = !s; $('#dia-err').textContent = '';
+  abrir('mDia');
 });
+$$('.diaop').forEach(op => op.addEventListener('click', async () => {
+  if (!diaSel || salvando) return;
+  const { data, pid, s, fixo } = diaSel, meia = op.dataset.tipo === 'meia';
+  if (s && !!s.meia === meia) { fechar('mDia'); return; }
+  const cat = catDiaria() || D.C[s?.categoriaId];
+  const p = s ? { key: s.periodo, de: s.perDe, ate: s.perAte, tipo: s.perTipo } : Core.periodoDaData(data, CFG);
+  const agora = Date.now(), v = valorDia(fixo, meia);
+  const o = { ...(s ? clean(s) : { createdAt: agora, createdBy: me }), data, prestadorId: pid, grupo: 'recepcao', categoriaId: s?.categoriaId || cat.id, categoriaNome: s?.categoriaNome || cat.nome, regra: 'diaria', resumo: 'diaria', paciente: '—',
+    descricao: meia ? 'Meio período na recepção' : 'Dia trabalhado na recepção', meia, valor: null, percentual: null, repasse: v, clinica: null, regraPadrao: { pct: null, fixo, porAnimal: null }, obs: s?.obs || '',
+    periodo: p.key, perDe: p.de, perAte: p.ate, perTipo: p.tipo, updatedAt: agora, updatedBy: me };
+  if (!s && p.key < hoje()) o.retroativo = true;
+  const id = s?.id || idDia(pid, data);
+  const tipo = meia ? 'meia diária' : 'diária inteira';
+  if (await w(() => put('servicos', id, o), `${fd(data)}: ${tipo}, ${R(v)}`)) {
+    log(s ? 'Alterou dia de recepção' : 'Marcou dia de recepção', `${pName(pid)} · ${fd(data)} · ${tipo} · ${R(v)}${s ? ` (antes ${R(s.repasse)})` : ''}${o.retroativo ? ' · lançamento retroativo' : ''}`, id);
+    fechar('mDia');
+  }
+}));
+$('#dia-rm').onclick = async () => {
+  if (!diaSel?.s) return;
+  const { data, pid, s } = diaSel;
+  if (!isAdmin) { $('#dia-err').textContent = 'Só o administrador pode desmarcar um dia. Peça para ele, se foi marcado por engano.'; return; }
+  fechar('mDia');
+  const g = grupo_(s);
+  const aviso = g.pago > 0 ? ` Já existe pagamento registrado neste acerto (${R(g.pago)}); o saldo será recalculado.` : '';
+  const r = await confirmar('Desmarcar dia', `Desmarcar ${fd(data)} de ${pName(pid)}? Sai ${R(s.repasse)} do valor a pagar.${aviso}`, { ok: 'Desmarcar', perigo: true });
+  if (!r.ok) return;
+  if (await w(() => rm('servicos', s.id), 'Dia desmarcado')) log('Desmarcou dia de recepção', `${pName(pid)} · ${fd(data)} · ${s.meia ? 'meia diária' : 'diária inteira'} · ${R(s.repasse)}`, s.id);
+};
 
 const PAGES = { dashboard: rDashboard, plantonistas: rPlantonistas, 'th-vet': rTh, recepcao: rRecepcao, acertos: rAcertos, historico: rHistorico, relatorios: rRelatorios, prestadores: rPrestadores, configuracoes: rConfig };
 

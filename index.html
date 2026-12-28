@@ -19,6 +19,7 @@
 :root{color-scheme:light dark;--tq:#0a9fb0;--tqd:light-dark(#077a87,#5fd3e0);--side:light-dark(#0a9fb0,#0b3036);--lb:light-dark(#e3f6f8,#113439);--lb2:light-dark(#f2fafb,#0f262b);--bg:light-dark(#ffffff,#0a171a);--sf:light-dark(#ffffff,#0f2226);--ink:light-dark(#0f2f37,#e3f1f3);--mut:light-dark(#5f767e,#93adb4);--line:light-dark(#dce9ec,#1e3a40);--ok:light-dark(#1a8a4b,#53c98a);--okb:light-dark(#e2f4e9,#11301f);--wr:light-dark(#9a6b00,#f2c650);--wrb:light-dark(#fff3cf,#372c0c);--bd:light-dark(#c43535,#ff8080);--bdb:light-dark(#fde4e4,#3a1616);--sh:0 1px 2px rgb(10 60 70/.06),0 4px 16px rgb(10 60 70/.06)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,-apple-system,sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.15;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -247,6 +248,11 @@ td.act{white-space:nowrap;text-align:right}
 .bigcal .d small{font-size:11px;font-weight:700;opacity:.95}
 .bigcal .d:disabled{opacity:.35;cursor:not-allowed}.bigcal .d.tr:not(.on){background:var(--line)}
 @media(max-width:600px){.bigcal{gap:3px}.bigcal .d{min-height:50px;font-size:14px}.bigcal .d small{font-size:9px}}
+.diaopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.diaop{display:grid;gap:4px;justify-items:center;padding:18px 10px;border:2px solid var(--line);border-radius:14px;background:var(--sf);cursor:pointer;font:inherit;color:var(--ink)}
+.diaop b{font-size:17px}.diaop small{color:var(--mut)}.diaop span{font-size:22px;font-weight:800;color:var(--tqd);font-variant-numeric:tabular-nums}
+.diaop:hover{border-color:var(--tq)}.diaop.on{border-color:var(--tq);background:var(--lb)}
+.bigcal .d.on.meia:not(.s-pago):not(.s-atraso):not(.s-parcial){background:repeating-linear-gradient(135deg,var(--tq) 0 6px,#3fb8c5 6px 12px)}
 .rcac{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.rcac:last-child{border-bottom:0}.rcac small{display:block;color:var(--mut);font-size:12px}
 .thres{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1.15fr);gap:10px;align-items:stretch}
 .thbox{background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--sh);display:grid;gap:2px}
@@ -438,6 +444,16 @@ body.modal-open{overflow:hidden}
   </div><p class="err" id="sn-err" role="alert"></p></div>
   <footer class="mf"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn primary" id="sn-ok">Salvar senha</button></footer>
 </form></div>
+
+<div class="modal" id="mDia" hidden><div class="box narrow">
+  <header class="mh"><h2 id="dia-t">Dia</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></header>
+  <div class="mb"><p id="dia-x" class="muted" style="margin-top:0"></p>
+    <div class="diaopts">
+      <button type="button" class="diaop" data-tipo="inteira"><b>Diária inteira</b><small>Dia todo</small><span id="dia-v1"></span></button>
+      <button type="button" class="diaop" data-tipo="meia"><b>Meia diária</b><small>Meio período</small><span id="dia-v2"></span></button>
+    </div><p class="err" id="dia-err" role="alert"></p></div>
+  <footer class="mf"><button type="button" class="btn ghost" id="dia-rm" style="color:var(--bd);margin-right:auto" hidden>Desmarcar dia</button><button type="button" class="btn ghost" data-close>Cancelar</button></footer>
+</div></div>
 
 <div class="modal" id="mConf" hidden><form class="box narrow" id="cf-form" novalidate>
   <header class="mh"><h2 id="cf-t">Confirmar</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></header>
