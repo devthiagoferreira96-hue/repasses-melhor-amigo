@@ -19,7 +19,7 @@ const setv = (id, v) => { const e = $('#' + id); if (e) e.value = v ?? ''; };
 const sumBy = (l, f) => l.reduce((a, x) => a + (f(x) || 0), 0);
 const TIPO = { plantonista: 'Plantonista', thvet: 'TH VET', recepcao: 'Recepcionista volante', outro: 'Outro prestador' };
 const REGRA = { percentual: 'Porcentagem', anestesia: 'Anestesia', internacao: 'Internação', manual: 'Repasse manual', desconto: 'Desconto (exame na clínica)', diaria: 'Valor por dia' };
-const RESUMO = { anestesia: 'Anestesias', consulta: 'Consultas', procedimento: 'Procedimentos', vacinacao: 'Vacinações', internacao: 'Internações', encaminhado: 'Encaminhados', radiologia: 'Radiologia', ultrassom: 'Ultrassonografia', ortopedia: 'Ortopedia', exame: 'Exames descontados', diaria: 'Dias trabalhados', outro: 'Outros' };
+const RESUMO = { anestesia: 'Anestesias', consulta: 'Consultas', procedimento: 'Procedimentos', vacinacao: 'Vacinações', internacao: 'Internações', encaminhado: 'Encaminhados', radiologia: 'Radiologia', ultrassom: 'Ultrassonografia', ortopedia: 'Ortopedia', neurologia: 'Neurologia', exame: 'Exames descontados', diaria: 'Dias trabalhados', outro: 'Outros' };
 const sitBadge = s => s ? `<span class="bd ${s}">${esc(Core.SITUACAO[s])}</span>` : '<span class="bd neutro">Sem valores</span>';
 const perTxt = p => p ? `${fd(p.de)} a ${fd(p.ate)}` : '—';
 const tipoAc = p => p?.tipo === 'inicio' ? 'Fechamento do dia ' + (+p.key.slice(8)) : 'Fechamento do dia ' + (+String(p?.key || '').slice(8));
@@ -518,7 +518,7 @@ function rTh() {
   const pagar = sumBy(l.filter(s => s.repasse > 0), s => s.repasse);
   const receber = -sumBy(l.filter(s => s.repasse < 0), s => s.repasse);
   const liq = pagar - receber, a = alocar(l), falta = liq - a.pago;
-  const tipos = [['radiologia', 'Radiologia'], ['ultrassom', 'Ultrassonografia'], ['ortopedia', 'Ortopedia'], ['exame', 'Exames rodados na clínica']].map(([k, t]) => {
+  const tipos = [['radiologia', 'Radiologia'], ['ultrassom', 'Ultrassonografia'], ['ortopedia', 'Ortopedia'], ['neurologia', 'Neurologia'], ['exame', 'Exames rodados na clínica']].map(([k, t]) => {
     const x = l.filter(s => s.resumo === k);
     return x.length ? `<span>${t}: <b>${x.length}</b> · ${k === 'exame' ? 'desconto ' + R(-sumBy(x, s => s.repasse)) : 'cobrado ' + R(sumBy(x, s => s.valor))}</span>` : '';
   }).join('');
@@ -626,7 +626,7 @@ function cardPrest(key, g) {
   const p = D.P[g.pid], l = servs().filter(s => s.periodo === key && s.prestadorId === g.pid);
   const isTh = p?.tipo === 'thvet';
   const res = porResumo(l);
-  const ordem = isTh ? ['radiologia', 'ultrassom', 'ortopedia', 'exame', 'outro'] : ['diaria', 'anestesia', 'consulta', 'procedimento', 'vacinacao', 'internacao', 'encaminhado', 'exame', 'outro'];
+  const ordem = isTh ? ['radiologia', 'ultrassom', 'ortopedia', 'neurologia', 'exame', 'outro'] : ['diaria', 'anestesia', 'consulta', 'procedimento', 'vacinacao', 'internacao', 'encaminhado', 'exame', 'outro'];
   const porCat = {};
   for (const s of l) { (porCat[s.categoriaNome] = porCat[s.categoriaNome] || { n: 0, v: 0 }); porCat[s.categoriaNome].n++; porCat[s.categoriaNome].v += s.repasse; }
   return `<article class="pcard">
@@ -791,7 +791,7 @@ function rPrestadores() {
 let cfgSig = '';
 function rConfig() {
   $('#cf-banner').innerHTML = isAdmin ? '' : '<div class="banner info">Você pode consultar as configurações. Só o administrador altera regras, datas e formas de pagamento.</div>';
-  const valorRegra = c => c.regra === 'percentual' ? PCT(c.pct) : c.regra === 'anestesia' ? '100% com insumos próprios; senão negociado' : c.regra === 'internacao' ? `${R(c.fixo)} + ${R(c.porAnimal)} por animal` : c.regra === 'desconto' ? `Desconta ${R(c.fixo)} do repasse` : c.regra === 'diaria' ? `${R(c.fixo)} por dia trabalhado` : 'Informado em cada lançamento';
+  const valorRegra = c => c.regra === 'percentual' ? PCT(c.pct) : c.regra === 'anestesia' ? '100% com insumos próprios; senão negociado' : c.regra === 'internacao' ? `${R(c.fixo)} + ${R(c.porAnimal)} por animal` : c.regra === 'desconto' ? `Desconta ${R(c.fixo)} do repasse` : c.regra === 'diaria' ? `${R(c.fixo)} por dia trabalhado` : c.fixo != null ? `Sugere cobrar ${R(c.fixo)}${c.repassePadrao != null ? ` e repassar ${R(c.repassePadrao)}` : ''} (pode mudar em cada lançamento)` : 'Informado em cada lançamento';
   const tab = g => `<thead><tr><th>${g === 'plantonista' ? 'Plantonistas' : g === 'thvet' ? 'TH VET' : 'Recepção volante'}</th><th>Regra</th><th>Repasse</th><th></th></tr></thead><tbody>${cats(g).map(c => `<tr><td><b>${esc(c.nome)}</b>${c.ativo === false ? '<small>Inativa</small>' : ''}</td><td>${REGRA[c.regra]}</td><td>${esc(valorRegra(c))}</td><td class="act">${isAdmin ? `<button class="ib" data-act="cedit" data-id="${esc(c.id)}">Editar</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Nenhuma categoria.</td></tr>'}</tbody>`;
   $('#cf-cat-pl').innerHTML = tab('plantonista'); $('#cf-cat-th').innerHTML = tab('thvet'); $('#cf-cat-rc').innerHTML = tab('recepcao');
   const sig = JSON.stringify([CFG.corte, CFG.dia1, CFG.dia2]);
@@ -1180,6 +1180,7 @@ function novoTh(s) {
   opts('#th-prest', ps.concat(s && D.P[s.prestadorId]?.ativo === false ? [D.P[s.prestadorId]] : []).map(p => [p.id, p.nome]));
   $('#th-prest-row').hidden = ps.length <= 1;
   opts('#th-cat', cats('thvet').filter(c => c.ativo !== false || c.id === s?.categoriaId).map(c => [c.id, c.nome]), 'Selecione…');
+  thCatAnt = s ? D.C[s.categoriaId] : null;
   setv('th-id', s?.id); setv('th-data', s?.data || hoje()); if (s) setv('th-prest', s.prestadorId); setv('th-pac', s?.paciente); setv('th-cat', s?.categoriaId || ''); setv('th-proc', s?.descricao);
   setv('th-valor', centIn(s?.regra === 'desconto' ? s.precoExame : s?.valor)); setv('th-rep', s?.regra === 'desconto' ? '' : centIn(s?.repasse)); $('#th-aut').checked = !!s?.excedeAutorizado; setv('th-just', s?.justificativa); setv('th-obs', s?.obs);
   $('#th-err').textContent = ''; $('#th-mais').hidden = !!s;
@@ -1196,9 +1197,12 @@ function thCalc() {
   return { v, rp, desc, c };
 }
 ['th-valor', 'th-rep'].forEach(i => $('#' + i).addEventListener('input', thCalc));
+let thCatAnt = null;
 $('#th-cat').addEventListener('change', () => {
-  const c = D.C[val('th-cat')];
+  const c = D.C[val('th-cat')], ant = thCatAnt; thCatAnt = c;
   if (c?.regra === 'desconto') { setv('th-valor', centIn(c.fixo)); setv('th-rep', ''); if (!val('th-proc').trim()) setv('th-proc', c.nome); }
+  else if (c?.fixo != null) { setv('th-valor', centIn(c.fixo)); setv('th-rep', centIn(c.repassePadrao)); if (!val('th-proc').trim()) setv('th-proc', c.nome); }
+  else if (ant && (ant.regra === 'desconto' || ant.fixo != null)) { setv('th-valor', ''); setv('th-rep', ''); }
   thCalc();
 });
 $('#th-form').addEventListener('submit', async e => {
@@ -1310,12 +1314,12 @@ async function estornar(id) {
 function novaCat(c) {
   setv('ct-id', c?.id); $('#ct-title').textContent = c ? 'Editar categoria' : 'Nova categoria';
   setv('ct-nome', c?.nome); setv('ct-grupo', c?.grupo || 'plantonista'); setv('ct-regra', c?.regra || 'percentual');
-  setv('ct-pct', c?.pct != null ? String(c.pct).replace('.', ',') : ''); setv('ct-fixo', centIn(c?.fixo)); setv('ct-ani', centIn(c?.porAnimal));
+  setv('ct-pct', c?.pct != null ? String(c.pct).replace('.', ',') : ''); setv('ct-fixo', centIn(c?.fixo)); setv('ct-ani', centIn(c?.porAnimal)); setv('ct-rep', centIn(c?.repassePadrao));
   setv('ct-resumo', c?.resumo || 'outro'); setv('ct-ativo', c?.ativo === false ? '0' : '1');
   $('#ct-grupo').disabled = $('#ct-regra').disabled = !!c && servs().some(s => s.categoriaId === c.id);
   $('#ct-err').textContent = ''; ctShow(); abrir('mCat');
 }
-function ctShow() { const r = val('ct-regra'); $('#ct-pct-row').hidden = r !== 'percentual'; $('#ct-fixo-row').hidden = !['internacao', 'desconto', 'diaria'].includes(r); $('#ct-ani-row').hidden = r !== 'internacao'; $('#ct-fixo-lbl').textContent = r === 'desconto' ? 'Valor padrão do exame a descontar (R$)' : r === 'diaria' ? 'Valor por dia trabalhado (R$)' : 'Valor fixo (R$)'; }
+function ctShow() { const r = val('ct-regra'); $('#ct-pct-row').hidden = r !== 'percentual'; $('#ct-fixo-row').hidden = !['internacao', 'desconto', 'diaria', 'manual'].includes(r); $('#ct-ani-row').hidden = r !== 'internacao'; $('#ct-rep-row').hidden = r !== 'manual'; $('#ct-fixo-lbl').textContent = r === 'desconto' ? 'Valor padrão do exame a descontar (R$)' : r === 'diaria' ? 'Valor por dia trabalhado (R$)' : r === 'manual' ? 'Valor padrão cobrado do cliente (R$, opcional)' : 'Valor fixo (R$)'; }
 $('#ct-regra').addEventListener('input', ctShow);
 $('#ct-form').addEventListener('submit', async e => {
   e.preventDefault();
@@ -1324,6 +1328,9 @@ $('#ct-form').addEventListener('submit', async e => {
   const pct = Core.toPct(val('ct-pct')), fixo = Core.toCent(val('ct-fixo')), ani = Core.toCent(val('ct-ani'));
   if (r === 'percentual' && (pct == null || pct < 0 || pct > 100)) return err('Porcentagem de 0 a 100.');
   if (r === 'internacao' && (fixo == null || ani == null || fixo < 0 || ani < 0)) return err('Informe o valor fixo e o adicional por animal.');
+  const repP = Core.toCent(val('ct-rep'));
+  if (r === 'manual' && repP != null && fixo == null) return err('Para sugerir o repasse, informe também o valor padrão cobrado.');
+  if (r === 'manual' && repP != null && fixo != null && repP > fixo) return err('O repasse padrão não pode passar do valor cobrado.');
   if (r === 'diaria' && !(fixo > 0)) return err('Informe o valor por dia trabalhado.');
   if (r === 'desconto' && !(fixo > 0)) return err('Informe o valor padrão do exame (pode ser mudado em cada lançamento).');
   const grupo = val('ct-grupo');
@@ -1331,10 +1338,10 @@ $('#ct-form').addEventListener('submit', async e => {
   const igual = Object.values(D.C).find(c => c.id !== id && c.grupo === grupo && norm(c.nome) === norm(nome));
   if (igual) return err(`Já existe a categoria "${igual.nome}" neste módulo${igual.ativo === false ? ' (inativa: edite e ative em vez de criar outra)' : ''}.`);
   if (grupo === 'thvet' && r !== 'manual' && r !== 'desconto' && !old) { const q = await confirmar('Regra da TH VET', 'O prompt pede repasse informado à mão para a TH VET. Usar outra regra mesmo assim?', { ok: 'Usar mesmo assim' }); if (!q.ok) return; }
-  const o = { ...(old ? clean(old) : { ordem: 50 }), nome, grupo, regra: r, pct: r === 'percentual' ? pct : r === 'anestesia' ? 100 : null, fixo: ['internacao', 'desconto', 'diaria'].includes(r) ? fixo : null, porAnimal: r === 'internacao' ? ani : null, resumo: val('ct-resumo'), ativo: val('ct-ativo') === '1', updatedAt: Date.now() };
+  const o = { ...(old ? clean(old) : { ordem: 50 }), nome, grupo, regra: r, pct: r === 'percentual' ? pct : r === 'anestesia' ? 100 : null, fixo: ['internacao', 'desconto', 'diaria', 'manual'].includes(r) ? fixo : null, porAnimal: r === 'internacao' ? ani : null, repassePadrao: r === 'manual' ? repP : null, resumo: val('ct-resumo'), ativo: val('ct-ativo') === '1', updatedAt: Date.now() };
   const cid = id || nid();
   const antes = old ? `${old.pct ?? ''} ${old.fixo ?? ''} ${old.porAnimal ?? ''}` : '';
-  if (await w(() => put('categorias', cid, o), 'Categoria salva')) { log(old ? 'Alterou regra de categoria' : 'Criou categoria', `${nome} · ${REGRA[r]}${r === 'percentual' ? ' ' + PCT(pct) : ''}${r === 'internacao' ? ` ${R(fixo)} + ${R(ani)}/animal` : ''}${old ? ` (antes: ${antes.trim() || '—'})` : ''}`, cid); fechar('mCat'); }
+  if (await w(() => put('categorias', cid, o), 'Categoria salva')) { log(old ? 'Alterou regra de categoria' : 'Criou categoria', `${nome} · ${REGRA[r]}${r === 'percentual' ? ' ' + PCT(pct) : ''}${r === 'internacao' ? ` ${R(fixo)} + ${R(ani)}/animal` : ''}${r === 'manual' && fixo != null ? ` · padrão: cobra ${R(fixo)}${repP != null ? `, repassa ${R(repP)}` : ''}` : ''}${old ? ` (antes: ${antes.trim() || '—'})` : ''}`, cid); fechar('mCat'); }
 });
 
 /* ===================== detalhes / exclusão de serviço ===================== */
