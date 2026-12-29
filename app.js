@@ -495,18 +495,26 @@ function rPlantonistas() {
 }
 function resumoPrest(pid) {
   const l = servs().filter(s => s.prestadorId === pid);
-  const pago = sumBy(pags().filter(p => p.prestadorId === pid && !p.estornado), p => p.valor);
-  const rep = sumBy(l, s => s.repasse);
-  return { n: l.length, valor: sumBy(l, s => s.valor), rep, pago, saldo: rep - pago, l };
+  const keys = [...new Set(l.map(s => s.periodo).concat(pags().filter(p => p.prestadorId === pid).map(p => p.key)))];
+  const sc = somaContas(keys.map(k => grupo(k, pid)));
+  // rep/saldo mantidos para o histórico e o PDF; cada acerto é uma conta separada
+  return { n: l.length, valor: sumBy(l, s => s.valor), rep: sc.devido - sc.receber, pago: sc.pago, saldo: sc.falta - sc.receber, devido: sc.devido, falta: sc.falta, receber: sc.receber, l };
+}
+function faltaTxt(r) {
+  if (r.falta > 0) return `<b class="wrc">${R(r.falta)}</b>${r.receber > 0 ? `<small>e deve ${R(r.receber)} à clínica</small>` : ''}`;
+  if (r.receber > 0) return `<span class="bd atraso">Deve ${R(r.receber)} à clínica</span>`;
+  if (r.devido > 0) return '<span class="bd pago">Tudo pago</span>';
+  return '<span class="muted">—</span>';
 }
 function tabelaProf(sel, tipo, filtro) {
   let l = prests(tipo);
   if (filtro) l = l.filter(filtro);
-  $(sel).innerHTML = `<thead><tr><th>Nome</th><th>Tipo</th><th>Contato</th><th>Status</th><th class="n">Serviços</th><th class="n">Produzido</th><th class="n">Repasses</th><th class="n">Recebido</th><th class="n">Saldo</th><th></th></tr></thead><tbody>${l.length ? l.map(p => {
+  $(sel).innerHTML = `<thead><tr><th>Nome</th><th>Tipo</th><th>Status</th><th class="n" title="Quanto a clínica ainda deve a este prestador, somando todos os acertos">Falta pagar</th><th class="n" title="Tudo o que o prestador tem a receber pelos serviços lançados">Total a receber</th><th class="n" title="Pagamentos já registrados">Já pago</th><th class="n" title="Quantidade de serviços lançados">Serviços</th><th class="n" title="Valor cobrado dos clientes nesses serviços">Cobrado dos clientes</th><th></th></tr></thead><tbody>${l.length ? l.map(p => {
     const r = resumoPrest(p.id);
-    return `<tr><td><b>${esc(p.nome)}</b>${p.obs ? `<small>${esc(p.obs)}</small>` : ''}</td><td>${TIPO[p.tipo] || '—'}</td><td>${esc(p.tel || '')}${p.email ? `<small>${esc(p.email)}</small>` : ''}</td><td>${p.ativo === false ? '<span class="bd est" style="text-decoration:none">Inativo</span>' : '<span class="bd pago">Ativo</span>'}</td><td class="n">${r.n}</td><td class="n">${R(r.valor)}</td><td class="n">${R(r.rep)}</td><td class="n">${R(r.pago)}</td><td class="n"><b>${R(r.saldo)}</b></td>
+    return `<tr><td><b>${esc(p.nome)}</b>${p.tel ? `<small>${esc(p.tel)}</small>` : ''}</td><td>${TIPO[p.tipo] || '—'}</td><td>${p.ativo === false ? '<span class="bd est" style="text-decoration:none">Inativo</span>' : '<span class="bd pago">Ativo</span>'}</td><td class="n">${faltaTxt(r)}</td><td class="n">${R(r.devido)}</td><td class="n">${R(r.pago)}</td><td class="n">${r.n}</td><td class="n">${p.tipo === 'recepcao' ? '<span class="muted">—</span>' : R(r.valor)}</td>
     <td class="act"><button class="ib" data-act="phist" data-id="${esc(p.id)}">Histórico</button>${canW ? `<button class="ib" data-act="pedit" data-id="${esc(p.id)}">Editar</button><button class="ib" data-act="ptog" data-id="${esc(p.id)}">${p.ativo === false ? 'Ativar' : 'Desativar'}</button>` : ''}${isAdmin && !r.n && !pags().some(x => x.prestadorId === p.id) ? `<button class="ib del" data-act="pdel" data-id="${esc(p.id)}">Excluir</button>` : ''}</td></tr>`;
-  }).join('') : `<tr><td colspan="10" class="empty">Nenhum prestador cadastrado.</td></tr>`}</tbody>`;
+  }).join('') : `<tr><td colspan="9" class="empty">Nenhum prestador cadastrado.</td></tr>`}</tbody>`;
+  const t = $(sel); if (t && !t.parentElement.previousElementSibling?.classList?.contains('ajuda')) t.parentElement.insertAdjacentHTML('beforebegin', '<p class="ajuda"><b>Falta pagar</b> = Total a receber − Já pago, somando todos os acertos. Enquanto nenhum pagamento for registrado em <b>Acertos Quinzenais</b>, ele fica igual ao total a receber.</p>');
 }
 
 /* ===================== TH VET ===================== */
@@ -1261,7 +1269,7 @@ function histPrest(id) {
   const ks = [...new Set(r.l.map(s => s.periodo).concat(pags().filter(x => x.prestadorId === id).map(x => x.key)))].sort().reverse();
   const l = r.l.sort((a, b) => b.data.localeCompare(a.data)).slice(0, 300);
   detalhe(`Histórico financeiro · ${p.nome}`, `
-    <div class="kpis" style="margin-bottom:14px"><div class="kpi"><span>Serviços</span><b>${r.n}</b></div><div class="kpi"><span>Produzido</span><b>${R(r.valor)}</b></div><div class="kpi tq"><span>Repasses</span><b>${R(r.rep)}</b></div><div class="kpi ok"><span>Recebido</span><b>${R(r.pago)}</b></div><div class="kpi ${r.saldo > 0 ? 'wr' : ''}"><span>Saldo</span><b>${R(r.saldo)}</b></div></div>
+    <div class="kpis" style="margin-bottom:14px"><div class="kpi ${r.falta > 0 ? 'wr' : ''}"><span>Falta pagar</span><b>${R(r.falta)}</b>${r.receber ? `<small>Deve ${R(r.receber)} à clínica</small>` : ''}</div><div class="kpi tq"><span>Total a receber</span><b>${R(r.devido)}</b></div><div class="kpi ok"><span>Já pago</span><b>${R(r.pago)}</b></div><div class="kpi"><span>Serviços</span><b>${r.n}</b></div><div class="kpi"><span>Cobrado dos clientes</span><b>${R(r.valor)}</b></div></div>
     <h3 style="margin:8px 0">Por acerto</h3><div class="scroll"><table class="stack"><thead><tr><th>Acerto</th><th>Período</th><th class="n">Devido</th><th class="n">Pago</th><th class="n">Saldo</th><th>Status</th></tr></thead><tbody>${ks.map(k => { const g = grupo(k, id); return `<tr><td><button class="ib" data-ac="${k}">${fd(k)}</button></td><td>${perTxt(periodo(k))}</td><td class="n">${R(g.devido)}</td><td class="n">${R(g.pago)}</td><td class="n">${R(g.saldo)}</td><td>${sitBadge(g.sit)}</td></tr>`; }).join('') || '<tr><td colspan="6" class="empty">Sem movimentação.</td></tr>'}</tbody></table></div>
     <h3 style="margin:16px 0 8px">Serviços${r.n > 300 ? ' (últimos 300)' : ''}</h3><div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Paciente</th><th>Serviço</th><th class="n">Valor</th><th class="n">Repasse</th></tr></thead><tbody>${l.map(s => `<tr><td>${fd(s.data)}</td><td>${esc(s.paciente)}</td><td>${esc(s.categoriaNome)}${s.descricao ? `<small>${esc(s.descricao)}</small>` : ''}</td><td class="n">${R(s.valor)}</td><td class="n">${R(s.repasse)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Nenhum serviço.</td></tr>'}</tbody></table></div>`,
     `<button class="btn" data-act="pdfprest" data-id="${esc(id)}">Baixar PDF</button>`);
@@ -1510,7 +1518,7 @@ async function pdfRecibo(id) {
 async function pdfPrestador(pid) {
   await comCuidado(async () => {
     const r = resumoPrest(pid);
-    const doc = await novoPdf('Histórico financeiro · ' + pName(pid), `Serviços: ${r.n} · Produzido: ${R(r.valor)} · Repasses: ${R(r.rep)} · Recebido: ${R(r.pago)} · Saldo: ${R(r.saldo)}`);
+    const doc = await novoPdf('Histórico financeiro · ' + pName(pid), `Falta pagar: ${R(r.falta)}${r.receber ? ` · Deve à clínica: ${R(r.receber)}` : ''} · Total a receber: ${R(r.devido)} · Já pago: ${R(r.pago)} · Serviços: ${r.n} · Cobrado dos clientes: ${R(r.valor)}`);
     const ks = [...new Set(r.l.map(s => s.periodo))].sort();
     tbl(doc, ['Acerto', 'Período', 'Devido', 'Pago', 'Saldo', 'Situação'], ks.map(k => { const g = grupo(k, pid); return [fd(k), perTxt(periodo(k)), R(g.devido), R(g.pago), R(g.saldo), Core.SITUACAO[g.sit] || '']; }), null, 46, [2, 3, 4]);
     tbl(doc, ['Data', 'Paciente', 'Serviço', 'Valor', 'Repasse'], r.l.sort((a, b) => a.data.localeCompare(b.data)).map(s => [fd(s.data), s.paciente, s.categoriaNome, R(s.valor), R(s.repasse)]), null, lastY(doc) + 8, [3, 4]);
